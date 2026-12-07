@@ -1,7 +1,14 @@
 node_modules
 .next
-.env
+storage/
 *.db
 *.db-journal
-storage/
-storage/
+tsconfig.tsbuildinfo
+
+# Environment files (secrets and configuration stay off GitHub)
+.env
+.env.*
+
+# Private notes and internal docs: only the README is published
+*.md
+!README.md

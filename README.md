@@ -1,111 +1,25 @@
-# Luxaeon Spaces — Business OS (Next.js)
+# Luxaeon Spaces
 
-Full web version of the Luxaeon corporate system: auth, RBAC, leads, projects (`created_by`), finance, outflow approvals, HR/payroll, client portal, templates, audit.
+**An interior company. Lagos, Nigeria.**
 
-## Stack
+Luxaeon Spaces designs and delivers interiors for homes and businesses. Each project
+runs from the first conversation through concept and detailed design, procurement and
+installation, to handover, all under one team.
 
-- Next.js 14 (App Router)
-- TypeScript
-- Prisma + Supabase PostgreSQL
-- NextAuth (credentials)
-- Tailwind CSS (glassmorphism UI)
+Founded and led by **Oluwabukunmi Omisore**, Founder and Principal Designer.
 
-## Setup (Windows / Mac / Linux)
+## Business OS
 
-```bash
-cd Luxaeon_NextJS
-npm install
-npx prisma generate
-npx prisma db push
-npm run db:seed
-npm run dev
-```
+This repository holds the Luxaeon Business OS, the private system our team uses to run
+the studio day to day: client projects, sales, finance, people and approvals.
 
-Set `DATABASE_URL` and `DIRECT_URL` in `.env` before running the Prisma commands.
-Use the Supabase pooler URL for `DATABASE_URL` and the direct database URL for
-`DIRECT_URL`. The Supabase project URL and publishable API key are not database
-connection credentials and are not required by this Prisma-backed application.
+It is built and maintained in-house, for Luxaeon Spaces staff only.
 
-For uploads in production, create a Supabase Storage bucket named
-`luxaeon-files` and set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and
-`SUPABASE_STORAGE_BUCKET`. Keep the service-role key server-only; never expose
-it as a `NEXT_PUBLIC_` variable. Uploads use local disk only during development.
+## Find us
 
-On Windows, run `migrate-supabase.cmd` to generate the client, apply the schema,
-and seed the founder account in one step.
+- Website: [luxaeonspaces.com](https://luxaeonspaces.com)
+- Instagram & TikTok: [@luxaeon_spaces](https://www.instagram.com/luxaeon_spaces)
 
-Open **http://localhost:3000**
+---
 
-### Default login
-
-- Username: `founder`
-- Password: `Luxaeonspaces2026`
-
-Change password in **Settings** after first login.
-
-## Modules (all phases)
-
-| Phase | Routes |
-|-------|--------|
-| Auth + dashboard | `/login`, `/dashboard` |
-| Leads + projects | `/leads`, `/projects`, `/projects/[code]` |
-| Finance + outflow | `/finance`, `/outflow` |
-| Client portal + archive + docs | `/client-portal`, `/archive`, `/documents` |
-| HR + profile | `/hr`, `/profile` |
-| Users + RBAC + audit | `/users`, `/permissions`, `/audit` |
-| Settings | `/settings` |
-
-## RBAC (same rules as Streamlit OS)
-
-- **Founder** — full access + final outflow approval
-- **Head of IT** (Department Head + IT) — user management, audit; **no finance**
-- **Finance HOD** — finance module
-- **HR** — staff profiles & payroll
-- **Design staff** — can create projects
-- Project **created_by** stored on create
-
-## Production
-
-1. Set `DATABASE_URL` to Supabase's pooled connection string
-2. Set `DIRECT_URL` to Supabase's direct connection string
-3. Set a strong `NEXTAUTH_SECRET`
-4. Set `NEXTAUTH_URL` to your deployed domain
-5. Run `npx prisma db push` and `npm run db:seed` once against Supabase
-6. Deploy to Vercel / VPS
-7. Link client portal from website: `https://your-domain/client-portal`
-
-## Company
-
-Luxaeon Spaces · Oluwabukunmi OMISORE  
-+234 902 114 4350 · luxaeonspaces@gmail.com  
-Instagram/TikTok: luxaeon_spaces
-
-
-## File uploads, PDFs & public portal
-
-### Public client portal (no staff login)
-Open: **http://localhost:3000/portal**
-
-Clients enter Project Code + Access Code to:
-- View stage & progress
-- Download shared documents
-- Upload their own files
-
-### Staff login portal
-**http://localhost:3000/client-portal** (requires login)
-
-### APIs
-| Endpoint | Purpose |
-|----------|---------|
-| `POST /api/upload` | Upload project or client files |
-| `GET /api/files/uploads/[filename]` | Download archive file |
-| `GET /api/files/client/[filename]` | Download client portal file |
-| `POST /api/pdf` | Generate invoice / proposal / summary PDF |
-
-PDF body example:
-```json
-{ "type": "summary", "projectCode": "LX-2026-001" }
-```
-Types: `invoice` | `proposal` | `summary`
-
-Files are stored under `storage/uploads` and `storage/client_docs` (backed up with your data).
+© Luxaeon Spaces. All rights reserved. This code is proprietary and confidential.

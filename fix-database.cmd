@@ -21,7 +21,7 @@ call npm run db:seed
 echo.
 echo Done.
 echo Login:  username = founder
-echo         password = Luxaeonspaces2026
+echo         password = the FOUNDER_INITIAL_PASSWORD you set (no default password)
 echo.
 echo Now run:  npm run dev
 echo Then open: http://localhost:3000

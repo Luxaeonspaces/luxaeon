@@ -35,5 +35,5 @@ if errorlevel 1 exit /b 1
 echo.
 echo Migration complete.
 echo Login username: founder
-echo Login password: Luxaeonspaces2026
+echo Login password: the FOUNDER_INITIAL_PASSWORD you set (no default password)
 endlocal

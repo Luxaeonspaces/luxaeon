@@ -1,22 +1,11 @@
 -- Luxaeon Business OS founder seed
--- Run after supabase-migration.sql in Supabase SQL Editor.
--- Login: founder / Luxaeonspaces2026
-
-INSERT INTO "User" (
-  "id", "username", "fullName", "passwordHash", "role", "department", "active"
-)
-VALUES (
-  'founder-seed',
-  'founder',
-  'Oluwabukunmi OMISORE',
-  '$2a$10$c5EPVBHvQNG3qKNPLIYYoe9XbEcaG8jOp7.ihIaTAQJpEI2J1SXj2',
-  'Founder',
-  'Management',
-  true
-)
-ON CONFLICT ("username") DO UPDATE SET
-  "fullName" = EXCLUDED."fullName",
-  "passwordHash" = EXCLUDED."passwordHash",
-  "role" = EXCLUDED."role",
-  "department" = EXCLUDED."department",
-  "active" = true;
+--
+-- This file used to insert the founder with a fixed default password. That password
+-- was public and has been disabled, so the founder is no longer seeded from SQL.
+--
+-- Create the founder account with a password you choose instead:
+--
+--   FOUNDER_INITIAL_PASSWORD="choose-a-strong-password" npm run db:seed
+--
+-- (In Windows cmd:  set FOUNDER_INITIAL_PASSWORD=choose-a-strong-password
+--                   npm run db:seed)

@@ -20,7 +20,7 @@ call npx.cmd prisma db push
 call npx.cmd tsx prisma/seed.ts
 echo.
 echo Open http://localhost:3000
-echo Login founder / Luxaeonspaces2026
+echo Login as founder with the FOUNDER_INITIAL_PASSWORD you set (no default password)
 echo.
 call npm.cmd run dev
 pause
