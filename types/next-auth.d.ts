@@ -21,5 +21,12 @@ declare module "next-auth/jwt" {
     fullName?: string;
     role?: string;
     department?: string | null;
+    active?: boolean;
+    /** Fingerprint of the password hash at sign-in; a mismatch revokes the session. */
+    pwv?: string;
+    /** Last time (ms) the account was re-checked against the database. */
+    checkedAt?: number;
+    /** Set once the account is disabled, deleted or its password changes. */
+    revoked?: boolean;
   }
 }

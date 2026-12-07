@@ -13,6 +13,8 @@ const MESSAGES: Record<string, string> = {
     "Your account has been disabled. You cannot sign in. Contact the Founder or Head of IT.",
   DELETED:
     "This account has been deleted or does not exist. Contact the Founder or Head of IT.",
+  "password-changed": "Your password was changed. Sign in with your new password.",
+  LOCKED: "Too many failed attempts for this account. Wait 15 minutes, then try again.",
   INVALID: "Incorrect username or password.",
   DEFAULT_PASSWORD:
     "That default password has been disabled for security. Contact the Founder or Head of IT to reset your password.",
@@ -31,7 +33,7 @@ function LoginForm() {
 
   useEffect(() => {
     const err = searchParams.get("error");
-    if (err === "disabled" || err === "deleted") {
+    if (err === "disabled" || err === "deleted" || err === "password-changed") {
       setError(MESSAGES[err]);
       signOut({ redirect: false });
     }
@@ -58,7 +60,9 @@ function LoginForm() {
       if (res?.error) {
         // Only the retired-default case gets its own message; everything else stays
         // generic so the form does not reveal which usernames exist.
-        setError(res.error === "DEFAULT_PASSWORD" ? MESSAGES.DEFAULT_PASSWORD : MESSAGES.INVALID);
+        setError(
+          res.error === "DEFAULT_PASSWORD" || res.error === "LOCKED" ? MESSAGES[res.error] : MESSAGES.INVALID
+        );
         setLoading(false);
         return;
       }

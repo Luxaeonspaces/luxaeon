@@ -14,6 +14,19 @@ export async function preparePayroll(formData) {
   const period = String(formData.get("period") || "").trim();
   if (!period) return;
 
+  // One live batch per period: paying the same month twice must be impossible by accident.
+  // A rejected batch can be redone.
+  const existingBatch = await prisma.payrollBatch.findFirst({
+    where: { period: { equals: period, mode: "insensitive" }, status: { not: "Rejected" } },
+    select: { status: true },
+  });
+  if (existingBatch) {
+    redirect(
+      "/payroll?error=" +
+        encodeURIComponent(`A payroll batch for ${period} already exists (${existingBatch.status}).`)
+    );
+  }
+
   const staff = await prisma.user.findMany({
     where: { active: true },
     include: { profile: true },

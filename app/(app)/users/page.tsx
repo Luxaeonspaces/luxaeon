@@ -6,6 +6,7 @@ import UsersTable from "./components/UsersTable";
 import CreateUserForm from "./components/CreateUserForm";
 import ResetPasswordForm from "./components/ResetPasswordForm";
 import UpdateUserForm from "./components/UpdateUserForm";
+import TempPasswordNotice from "./components/TempPasswordNotice";
 
 function TableSkeleton() {
   return (
@@ -36,6 +37,8 @@ export default async function UsersPage({
           Founder &amp; IT staff · edit usernames, create, disable, or remove accounts
         </p>
       </div>
+
+      <TempPasswordNotice />
 
       <AccessControlNotice />
 

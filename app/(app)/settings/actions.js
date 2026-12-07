@@ -45,5 +45,7 @@ export async function changePassword(formData) {
     },
   });
 
-  redirect("/settings?ok=" + encodeURIComponent("Password updated"));
+  // Changing the password signs out every session for this account (see lib/auth.ts),
+  // including this one, so go straight to the login page.
+  redirect("/login?error=password-changed");
 }

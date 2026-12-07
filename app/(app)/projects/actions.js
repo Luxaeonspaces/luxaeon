@@ -7,15 +7,17 @@ import { redirect } from "next/navigation";
 import { logWork } from "@/lib/activity";
 import { createTransaction } from "@/lib/txn";
 import { getYear, format } from "date-fns";
+import { randomInt } from "crypto";
+import { createWithNextCode } from "@/lib/sequence";
 
-function codeFromCount(n) {
-  const year = getYear(new Date());
-  return `LX-${year}-${String(n + 1).padStart(3, "0")}`;
-}
-
+/**
+ * Client access code: 8 characters from a cryptographically secure source
+ * (Math.random() is predictable). Look-alike characters (0/O, 1/I) are left out so
+ * clients can type it easily. Existing 6-character codes keep working.
+ */
 function accessCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return Array.from({ length: 8 }, () => chars[randomInt(chars.length)]).join("");
 }
 
 export async function createProject(formData) {
@@ -42,29 +44,41 @@ export async function createProject(formData) {
     salesPersonName = sp?.fullName || salesPersonName;
   }
 
-  const count = await prisma.project.count();
-  const projectCode = codeFromCount(count);
   const clientAccessCode = accessCode();
   const designFee = Number(String(formData.get("designFee") || "0").replace(/,/g, ""));
   const amountPaid = Number(String(formData.get("amountPaid") || "0").replace(/,/g, ""));
 
-  await prisma.project.create({
-    data: {
-      projectCode,
-      clientName,
-      projectName: String(formData.get("projectName") || "") || null,
-      location: String(formData.get("location") || "") || null,
-      stage: String(formData.get("stage") || "Lead"),
-      designFee,
-      amountPaid,
-      notes: String(formData.get("notes") || "") || null,
-      clientAccessCode,
-      createdBy: user.fullName,
-      salesPersonId,
-      salesPersonName,
-      status: "Active",
-    },
+  // Next project number for this year, safe against deletions and simultaneous creates.
+  const created = await createWithNextCode({
+    prefix: `LX-${getYear(new Date())}-`,
+    pad: 3,
+    existingCodes: async (prefix) =>
+      (
+        await prisma.project.findMany({
+          where: { projectCode: { startsWith: prefix } },
+          select: { projectCode: true },
+        })
+      ).map((p) => p.projectCode),
+    create: (projectCode) =>
+      prisma.project.create({
+        data: {
+          projectCode,
+          clientName,
+          projectName: String(formData.get("projectName") || "") || null,
+          location: String(formData.get("location") || "") || null,
+          stage: String(formData.get("stage") || "Lead"),
+          designFee,
+          amountPaid,
+          notes: String(formData.get("notes") || "") || null,
+          clientAccessCode,
+          createdBy: user.fullName,
+          salesPersonId,
+          salesPersonName,
+          status: "Active",
+        },
+      }),
   });
+  const projectCode = created.projectCode;
 
   if (amountPaid > 0) {
     await createTransaction({

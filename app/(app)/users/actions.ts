@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomInt } from "crypto";
+import { cookies } from "next/headers";
 import { DEPARTMENTS } from "@/lib/rbac";
 import { isRetiredPassword, RETIRED_PASSWORD_MESSAGE } from "@/lib/passwordPolicy";
 
@@ -14,6 +15,31 @@ function tempPassword() {
   let s = "Lx";
   for (let i = 0; i < 8; i++) s += chars[randomInt(chars.length)];
   return s;
+}
+
+/**
+ * New and reset passwords used to be put in the redirect URL, where they stayed in
+ * browser history and server logs. Instead they go in a short-lived, httpOnly cookie
+ * scoped to /users, which the Users page shows once (see TempPasswordNotice).
+ */
+const TEMP_PASSWORD_COOKIE = "lx_temp_pw";
+
+function flashPassword(username: string, password: string) {
+  cookies().set(TEMP_PASSWORD_COOKIE, JSON.stringify({ username, password }), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/users",
+    maxAge: 5 * 60,
+  });
+}
+
+/** "Done" button on the notice: forget the password right away. */
+export async function dismissTempPassword() {
+  const { perms } = await requireUser();
+  if (!perms.canManageUsers) throw new Error("Not allowed");
+  cookies().delete({ name: TEMP_PASSWORD_COOKIE, path: "/users" });
+  revalidatePath("/users");
 }
 
 /** Roles the Users page can assign. Founder can only be granted by a Founder. */
@@ -103,9 +129,10 @@ export async function createUser(formData: FormData) {
   });
   revalidateTag("users");
   revalidatePath("/users");
+  flashPassword(username, password);
   redirect(
     "/users?ok=" +
-      encodeURIComponent(`Created @${username}. Temporary password: ${password}`)
+      encodeURIComponent(`Created @${username}. The password is shown on this page.`)
   );
 }
 
@@ -204,9 +231,10 @@ export async function resetPassword(formData: FormData) {
   });
   revalidateTag("users");
   revalidatePath("/users");
+  flashPassword(username, password);
   redirect(
     "/users?ok=" +
-      encodeURIComponent(`Password reset for @${username}. Temporary password: ${password}`)
+      encodeURIComponent(`Password reset for @${username}. The new password is shown on this page.`)
   );
 }
 

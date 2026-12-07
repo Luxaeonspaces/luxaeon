@@ -51,29 +51,5 @@ export async function saveProfile(formData: FormData) {
   redirect(`/hr/${userId}?ok=${encodeURIComponent("Profile saved successfully")}`);
 }
 
-export async function preparePayroll(formData: FormData) {
-  const { user, perms } = await requireUser();
-  if (!perms.canManageHr) throw new Error("Not allowed");
-  const period = String(formData.get("period") || "").trim();
-  if (!period) return;
-  const staff = await prisma.user.findMany({
-    where: { active: true },
-    include: { profile: true },
-  });
-  for (const s of staff) {
-    const basic = s.profile?.salaryAmount || 0;
-    await prisma.payrollRecord.create({
-      data: {
-        userId: s.id,
-        employeeName: s.fullName,
-        period,
-        basicSalary: basic,
-        netPay: basic,
-        status: "Draft",
-        preparedBy: user.fullName,
-      },
-    });
-  }
-  revalidateTag("hr");
-  revalidatePath("/hr");
-}
+// Payroll is prepared only through preparePayroll in app/(app)/payroll/actions.js, which
+// creates one batch that goes through Founder approval and Finance disbursement.
