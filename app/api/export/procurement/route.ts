@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { csvResponse } from "@/lib/excel";
-import { getPerms } from "@/lib/rbac";
+import { getSessionUserWithPerms } from "@/lib/sessionUser";
 
 export async function GET(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await getSessionUserWithPerms();
+  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const projectCode = new URL(req.url).searchParams.get("projectCode");
   const all = new URL(req.url).searchParams.get("all") === "1";
@@ -18,7 +16,7 @@ export async function GET(req: NextRequest) {
   // Per-project export is offered on every project page; the company-wide export is
   // only offered to Founder, Procurement and Head of Finance (procurement page).
   if (!projectCode) {
-    const perms = getPerms(session.user as any);
+    const { perms } = auth;
     if (!perms.isFounder && !perms.isProcurement && !perms.isHeadOfFinance) {
       return NextResponse.json({ error: "Not allowed" }, { status: 403 });
     }

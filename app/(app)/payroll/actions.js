@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/session";
 import { createTransaction } from "@/lib/txn";
 import { logTxnAudit } from "@/lib/txnAudit";
 import { revalidatePath } from "next/cache";
+import { parseAmount } from "@/lib/validation";
 import { redirect } from "next/navigation";
 
 /** HR: one batch for the period — many employee lines, one cumulative total */
@@ -27,6 +28,15 @@ export async function preparePayroll(formData) {
     );
   }
 
+  const parsedAllowances = parseAmount(formData.get("allowances"));
+  const parsedDeductions = parseAmount(formData.get("deductions"));
+  if (!parsedAllowances.ok || !parsedDeductions.ok) {
+    const error = !parsedAllowances.ok ? parsedAllowances.error : parsedDeductions.error;
+    redirect("/payroll?error=" + encodeURIComponent(error));
+  }
+  const allowances = parsedAllowances.value;
+  const deductions = parsedDeductions.value;
+
   const staff = await prisma.user.findMany({
     where: { active: true },
     include: { profile: true },
@@ -34,8 +44,6 @@ export async function preparePayroll(formData) {
   const lines = staff
     .map((s) => {
       const basic = s.profile?.salaryAmount || 0;
-      const allowances = Number(String(formData.get("allowances") || "0").replace(/,/g, ""));
-      const deductions = Number(String(formData.get("deductions") || "0").replace(/,/g, ""));
       return {
         userId: s.id,
         employeeName: s.fullName,

@@ -1,8 +1,20 @@
 import "next-auth";
 
 declare module "next-auth" {
+  /** What authorize() in lib/auth.ts returns after a successful sign-in. */
+  interface User {
+    id: string;
+    username: string;
+    fullName: string;
+    role: string;
+    department?: string | null;
+    /** Fingerprint of the password hash; see passwordFingerprint() in lib/auth.ts. */
+    pwv?: string;
+  }
+
   interface Session {
-    user: {
+    /** Missing when the session has been revoked (account disabled, deleted or password changed). */
+    user?: {
       id: string;
       name?: string | null;
       email?: string | null;

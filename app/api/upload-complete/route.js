@@ -19,9 +19,6 @@ export async function POST(req) {
       transactionId,
       userId,
       projectCode,
-      accessCode,
-      uploadedByRole,
-      uploadedBy: uploadedByName,
     } = body;
 
     if (!body.filename || !originalName) {
@@ -39,8 +36,6 @@ export async function POST(req) {
       transactionId,
       userId,
       projectCode,
-      accessCode,
-      uploadedByRole,
     });
     if (!auth.ok) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -51,13 +46,13 @@ export async function POST(req) {
     const filename = path.basename(String(body.filename));
     const prefix = expectedFilenamePrefix(
       { kind, procurementId, outflowId, transactionId, userId, projectCode },
-      auth.user?.id,
+      auth.user.id,
     );
     if (!filename.startsWith(prefix)) {
       return NextResponse.json({ error: "Upload does not match this record" }, { status: 400 });
     }
 
-    const staffName = auth.user?.fullName;
+    const staffName = auth.user.fullName;
 
     /*
      * Leave document
@@ -114,8 +109,8 @@ export async function POST(req) {
             action: "Document Uploaded",
             details: `${category}: ${originalName}`,
             performedBy: staffName || "Finance",
-            role: auth.user?.role || null,
-            department: auth.user?.department || null,
+            role: auth.user.role || null,
+            department: auth.user.department || null,
           },
         })
         .catch(() => {});
@@ -140,11 +135,8 @@ export async function POST(req) {
     /*
      * Project / client
      */
-    const project = auth.project;
-    // Staff uploads are attributed to the signed-in user (not a name sent by the browser).
-    const uploader = auth.isClient
-      ? uploadedByName || project.clientName
-      : staffName || "Staff";
+    // Uploads are attributed to the signed-in user (not a name sent by the browser).
+    const uploader = staffName || "Staff";
 
     if (kind === "client") {
       const doc = await prisma.clientDocument.create({
@@ -153,7 +145,7 @@ export async function POST(req) {
           filename,
           originalName,
           uploadedBy: uploader,
-          uploadedByRole: auth.isClient ? "client" : uploadedByRole || "staff",
+          uploadedByRole: "staff",
           description: description || null,
         },
       });

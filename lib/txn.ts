@@ -1,8 +1,24 @@
 import { prisma } from "./prisma";
 import { logTxnAudit } from "./txnAudit";
 import { createWithNextCode } from "./sequence";
+import type { SessionUser } from "./rbac";
 
-export async function createTransaction(data, user) {
+export type NewTransaction = {
+  type: "Income" | "Expense" | string;
+  amount: number;
+  category?: string | null;
+  description?: string | null;
+  projectCode?: string | null;
+  salesPersonId?: string | null;
+  salesPersonName?: string | null;
+  clientName?: string | null;
+  createdBy?: string | null;
+  /** YYYY-MM-DD; defaults to today */
+  date?: string | null;
+};
+
+/** Creates a finance transaction with the next LX-TXN-YYYY-NNNNN id and records it in the audit trail. */
+export async function createTransaction(data: NewTransaction, user?: Partial<SessionUser> | null) {
   const year = new Date().getFullYear();
   const row = await createWithNextCode({
     prefix: `LX-TXN-${year}-`,

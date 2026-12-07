@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { parseAmount } from "@/lib/validation";
 import { redirect } from "next/navigation";
 
 const PROFILE_FIELDS = [
@@ -30,8 +31,12 @@ export async function saveProfile(formData: FormData) {
     redirect("/hr?error=" + encodeURIComponent("Missing employee selection"));
   }
 
+  const parsedSalary = parseAmount(formData.get("salaryAmount"));
+  if (!parsedSalary.ok) {
+    redirect(`/hr/${userId}?error=${encodeURIComponent("Salary: " + parsedSalary.error)}`);
+  }
   const data: Record<string, any> = {
-    salaryAmount: Number(String(formData.get("salaryAmount") || "0").replace(/,/g, "")),
+    salaryAmount: parsedSalary.value,
   };
   for (const key of PROFILE_FIELDS) {
     const v = formData.get(key);

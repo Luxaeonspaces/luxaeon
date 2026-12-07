@@ -3,6 +3,7 @@
  * Keys match placeholders used in Docs & Templates (Word) and PDF generators.
  * Values are resolved from project / invoice / client context.
  */
+import { COMPANY } from "./brand";
 
 export type TemplateContext = {
   projectCode?: string | null;
@@ -26,16 +27,17 @@ export type TemplateContext = {
   extraDescription?: string | null;
 };
 
+/** Placeholders filled into the Word templates. Values come from lib/brand.ts. */
 export const BRAND_VARS = {
-  company_name: "LUXAEON SPACES",
-  company_tagline: "an interior company",
-  company_phone: "+2349021144350",
-  company_email: "luxaeonspaces@gmail.com",
-  company_location: "Lagos, Nigeria",
-  company_social: "Instagram/Tiktok- luxaeon_spaces",
-  founder_name: "Oluwabukunmi OMISORE",
-  founder_title: "Founder / Principal Designer",
-  account_name: "Luxaeon Spaces / Oluwabukunmi OMISORE",
+  company_name: COMPANY.name,
+  company_tagline: COMPANY.tagline,
+  company_phone: COMPANY.phone,
+  company_email: COMPANY.email,
+  company_location: COMPANY.location,
+  company_social: COMPANY.social,
+  founder_name: COMPANY.founder,
+  founder_title: COMPANY.founderTitle,
+  account_name: COMPANY.accountName,
 };
 
 function money(n: number | null | undefined) {

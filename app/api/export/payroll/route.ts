@@ -1,21 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { csvResponse } from "@/lib/excel";
-import { getPerms } from "@/lib/rbac";
+import { getSessionUserWithPerms } from "@/lib/sessionUser";
 
 export async function GET(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const u = session.user as any;
-  const perms = getPerms({
-    id: u.id,
-    username: u.username,
-    fullName: u.fullName,
-    role: u.role,
-    department: u.department,
-  });
+  const auth = await getSessionUserWithPerms();
+  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { perms } = auth;
   // Every employee's pay: same rule as the Payroll page (Founder, HR, Head of Finance).
   if (!perms.canManagePayroll) {
     return NextResponse.json({ error: "Not allowed" }, { status: 403 });

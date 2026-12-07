@@ -6,6 +6,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { createTransaction } from "@/lib/txn";
 import { logWork } from "@/lib/activity";
 import { storeFile } from "@/lib/fileStorage";
+import { parseAmount, parsePositiveAmount } from "@/lib/validation";
 import { redirect } from "next/navigation";
 
 export async function addNote(projectId, formData) {
@@ -48,8 +49,14 @@ export async function updateProjectDetails(projectCode, formData) {
     );
   }
 
-  const designFee = Number(String(formData.get("designFee") || existing.designFee).replace(/,/g, ""));
-  const amountPaid = Number(String(formData.get("amountPaid") || existing.amountPaid).replace(/,/g, ""));
+  const parsedFee = parseAmount(formData.get("designFee"), existing.designFee);
+  const parsedPaid = parseAmount(formData.get("amountPaid"), existing.amountPaid);
+  if (!parsedFee.ok || !parsedPaid.ok) {
+    const error = !parsedFee.ok ? `Design fee: ${parsedFee.error}` : `Amount paid: ${parsedPaid.error}`;
+    redirect(`/projects/${projectCode}?error=` + encodeURIComponent(error));
+  }
+  const designFee = parsedFee.value;
+  const amountPaid = parsedPaid.value;
   const prevPaid = existing.amountPaid || 0;
   const delta = amountPaid - prevPaid;
 
@@ -122,12 +129,13 @@ export async function recordProjectPayment(projectCode, formData) {
     );
   }
 
-  const amount = Number(String(formData.get("amount") || "0").replace(/,/g, ""));
+  const parsedAmount = parsePositiveAmount(formData.get("amount"));
   const note = String(formData.get("note") || "").trim();
   const file = formData.get("receipt");
-  if (amount <= 0) {
-    redirect(`/projects/${projectCode}?error=` + encodeURIComponent("Enter a valid payment amount"));
+  if (!parsedAmount.ok) {
+    redirect(`/projects/${projectCode}?error=` + encodeURIComponent(`Payment amount: ${parsedAmount.error}`));
   }
+  const amount = parsedAmount.value;
   if (!file || typeof file === "string" || !file.size) {
     redirect(
       `/projects/${projectCode}?error=` +
@@ -228,10 +236,11 @@ export async function editProjectPayment(projectCode, formData) {
     redirect(`/projects/${projectCode}?error=` + encodeURIComponent("Payment record not found"));
   }
 
-  const newAmount = Number(String(formData.get("amount") || txn.amount).replace(/,/g, ""));
-  if (newAmount <= 0) {
-    redirect(`/projects/${projectCode}?error=` + encodeURIComponent("Invalid amount"));
+  const parsedAmount = parsePositiveAmount(formData.get("amount"), txn.amount);
+  if (!parsedAmount.ok) {
+    redirect(`/projects/${projectCode}?error=` + encodeURIComponent(parsedAmount.error));
   }
+  const newAmount = parsedAmount.value;
   const delta = newAmount - txn.amount;
   const note = String(formData.get("description") || txn.description || "");
 

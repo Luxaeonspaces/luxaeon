@@ -120,7 +120,7 @@ export default function EditLeadModal({ lead, salesPeople }) {
                   </h2>
 
                   <p className="mt-1 text-sm text-gray-500">
-                    Update this lead's information.
+                    Update this lead&apos;s information.
                   </p>
                 </div>
 

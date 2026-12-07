@@ -18,36 +18,31 @@
  *   });
  */
 
-/**
- * @param {{
- *   file: File,
- *   kind?: "project" | "client" | "employee" | "finance" | "outflow" | "procurement" | "leave",
- *   procurementId?: string,
- *   outflowId?: string,
- *   transactionId?: string,
- *   userId?: string,
- *   projectCode?: string,
- *   accessCode?: string,
- *   uploadedByRole?: string,
- *   uploadedBy?: string,
- *   category?: string,
- *   description?: string,
- * }} opts
- */
+import type { UploadKind } from "./uploadTarget";
+
+export type UploadFileOptions = {
+  file: File;
+  kind?: UploadKind;
+  procurementId?: string;
+  outflowId?: string;
+  transactionId?: string;
+  userId?: string;
+  projectCode?: string;
+  category?: string;
+  description?: string;
+};
+
 export async function uploadFile({
   file,
   kind = "project",
-  procurementId = undefined,
-  outflowId = undefined,
-  transactionId = undefined,
-  userId = undefined,
-  projectCode = undefined,
-  accessCode = undefined,
-  uploadedByRole = undefined,
-  uploadedBy = undefined,
-  category = undefined,
-  description = undefined,
-}) {
+  procurementId,
+  outflowId,
+  transactionId,
+  userId,
+  projectCode,
+  category,
+  description,
+}: UploadFileOptions) {
   if (!file) {
     throw new Error("No file selected");
   }
@@ -65,8 +60,6 @@ export async function uploadFile({
       transactionId,
       userId,
       projectCode,
-      accessCode,
-      uploadedByRole,
       fileName: file.name,
       fileSize: file.size,
     }),
@@ -132,9 +125,6 @@ export async function uploadFile({
         transactionId,
         userId,
         projectCode,
-        accessCode,
-        uploadedByRole,
-        uploadedBy,
       }),
     }
   );

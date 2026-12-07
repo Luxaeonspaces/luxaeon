@@ -2,7 +2,10 @@ import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
 
-export function cloudinaryConfig() {
+export type CloudinaryConfig = { cloudName: string; apiKey: string; apiSecret: string; folder: string };
+
+/** Cloudinary settings from the environment, or null when none are set (local disk is used in development). */
+export function cloudinaryConfig(): CloudinaryConfig | null {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
@@ -23,10 +26,11 @@ export function cloudinaryConfig() {
   }
 
   const folder = process.env.CLOUDINARY_FOLDER || "luxaeon";
-  return { cloudName, apiKey, apiSecret, folder };
+  return { cloudName: cloudName!, apiKey: apiKey!, apiSecret: apiSecret!, folder };
 }
 
-export function signParams(params, apiSecret) {
+/** Cloudinary request signature: sorted key=value pairs joined with &, plus the secret, SHA-1 hashed. */
+export function signParams(params: Record<string, string>, apiSecret: string) {
   const toSign = Object.keys(params)
     .sort()
     .map((key) => `${key}=${params[key]}`)
@@ -37,7 +41,8 @@ export function signParams(params, apiSecret) {
     .digest("hex");
 }
 
-export async function storeFile(subdir, filename, data) {
+/** Saves a file under storage/<subdir>/<filename> (Cloudinary in production, local disk in development). */
+export async function storeFile(subdir: string, filename: string, data: Buffer) {
   const filePath = `${subdir}/${filename}`;
   const cfg = cloudinaryConfig();
 
@@ -49,7 +54,7 @@ export async function storeFile(subdir, filename, data) {
     const signature = signParams(paramsToSign, cfg.apiSecret);
 
     const form = new FormData();
-    form.append("file", new Blob([data]), filename);
+    form.append("file", new Blob([new Uint8Array(data)]), filename);
     form.append("folder", folder);
     form.append("public_id", publicId);
     form.append("overwrite", "true");
@@ -80,7 +85,8 @@ export async function storeFile(subdir, filename, data) {
   return filePath;
 }
 
-export async function retrieveFile(subdir, filename) {
+/** Reads a stored file, or null when it does not exist. */
+export async function retrieveFile(subdir: string, filename: string): Promise<Buffer | null> {
   const cfg = cloudinaryConfig();
   if (cfg) {
     const publicId = `${cfg.folder}/${subdir}/${filename}`.replace(/\.[^./]+$/, "");
@@ -97,7 +103,7 @@ export async function retrieveFile(subdir, filename) {
   }
 }
 
-function extOf(filename) {
+function extOf(filename: string) {
   const i = filename.lastIndexOf(".");
   return i === -1 ? "" : filename.slice(i);
 }

@@ -7,20 +7,12 @@ import { readFile } from "fs/promises";
 import path from "path";
 import { buildTemplateVars } from "@/lib/templateMap";
 import { drawDynamicTable, INVOICE_COLUMNS } from "@/lib/pdfTables";
+import { COMPANY } from "@/lib/brand";
 
 export const runtime = "nodejs";
 
-/** Matches Documents & Templates branding (06_Invoice, 04_Proposal, 09_Status) */
-const BRAND = {
-  name: "LUXAEON SPACES",
-  tagline: "an interior company",
-  phone: "+2349021144350",
-  email: "luxaeonspaces@gmail.com",
-  location: "Lagos, Nigeria",
-  social: "Instagram/Tiktok- luxaeon_spaces",
-  founder: "Oluwabukunmi OMISORE",
-  founderTitle: "Founder / Principal Designer",
-};
+/** Matches Documents & Templates branding (06_Invoice, 04_Proposal, 09_Status). Edit in lib/brand.ts. */
+const BRAND = COMPANY;
 
 const BURGUNDY = rgb(0.36, 0.1, 0.11);
 const GOLD = rgb(0.79, 0.66, 0.43);
@@ -218,7 +210,7 @@ export async function POST(req: NextRequest) {
 
       section("PAYMENT DETAILS");
       draw("Bank Name: [Your Bank]");
-      draw(`Account Name: Luxaeon Spaces / ${BRAND.founder}`);
+      draw(`Account Name: ${BRAND.accountName}`);
       draw("Account Number: [XXXXXXXXXX]");
       draw("Please use Invoice Number as payment reference.", { size: 9, color: GRAY });
       gap(10);

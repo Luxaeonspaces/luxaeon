@@ -6,39 +6,20 @@ import { logWork } from "@/lib/activity";
 import { createTransaction } from "@/lib/txn";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-
-type Actor = { id: string; fullName: string; department?: string | null };
-
-/** The maker is matched by user id; the name is only used for old rows saved without an id. */
-function isMakerOf(row: { requestedById: string | null; requestedBy: string }, user: Actor) {
-  return row.requestedById ? row.requestedById === user.id : row.requestedBy === user.fullName;
-}
-
-/**
- * A Department Head may act only on requests from their own department. A blank
- * department on either side no longer counts as a match: only the Founder can act on those.
- */
-function isSameDeptHod(row: { department: string | null }, user: Actor, isHod: boolean) {
-  return isHod && !!row.department && !!user.department && row.department === user.department;
-}
-
-/**
- * The department decides which HOD approves, so staff cannot pick it. It is the
- * requester's own department; only the Founder, or a user with no department set,
- * may choose one from the form.
- */
-function requestDepartment(formValue: FormDataEntryValue | null, user: Actor, isFounder: boolean, fallback?: string | null) {
-  if (!isFounder && user.department) return user.department;
-  return String(formValue || fallback || user.department || "") || null;
-}
+import { parsePositiveAmount } from "@/lib/validation";
+import { isMakerOf, isPastFirstApproval, isSameDeptHod, requestDepartment } from "@/lib/workflow";
 
 export async function createOutflow(formData: FormData) {
   const { user, perms } = await requireUser();
   const description = String(formData.get("description") || "").trim();
-  const amount = Number(String(formData.get("amount") || "0").replace(/,/g, ""));
-  if (!description || amount <= 0) {
+  if (!description) {
     redirect("/outflow?error=" + encodeURIComponent("Description and amount required"));
   }
+  const parsedAmount = parsePositiveAmount(formData.get("amount"));
+  if (!parsedAmount.ok) {
+    redirect("/outflow?error=" + encodeURIComponent(parsedAmount.error));
+  }
+  const amount = parsedAmount.value;
 
   const row = await prisma.outflowRequest.create({
     data: {
@@ -207,10 +188,14 @@ export async function editOutflow(formData: FormData) {
     redirect("/outflow?error=" + encodeURIComponent("Only the maker or department HOD can edit this request"));
   }
 
-  const amount = Number(String(formData.get("amount") || row.amount).replace(/,/g, ""));
+  const parsedAmount = parsePositiveAmount(formData.get("amount"), row.amount);
+  if (!parsedAmount.ok) {
+    redirect("/outflow?error=" + encodeURIComponent(parsedAmount.error));
+  }
+  const amount = parsedAmount.value;
   // Any edit after the HOD has approved (amount, payee, bank details...) voids the earlier
   // approvals: the request goes back to Pending Department and must be approved again.
-  const wasApproved = row.status === "Pending Founder" || row.status === "Pending Finance";
+  const wasApproved = isPastFirstApproval(row.status);
   const nextStatus = row.status === "Recalled" || wasApproved ? "Pending Department" : row.status;
   const editNote =
     row.status === "Recalled"
@@ -232,7 +217,7 @@ export async function editOutflow(formData: FormData) {
         : {}),
       description: String(formData.get("description") || row.description),
       category: String(formData.get("category") || row.category || "") || null,
-      amount: amount > 0 ? amount : row.amount,
+      amount,
       vendor: String(formData.get("vendor") || "") || null,
       projectCode: String(formData.get("projectCode") || "") || null,
       payeeName: String(formData.get("payeeName") || "") || null,

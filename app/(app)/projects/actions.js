@@ -8,6 +8,7 @@ import { logWork } from "@/lib/activity";
 import { createTransaction } from "@/lib/txn";
 import { getYear, format } from "date-fns";
 import { randomInt } from "crypto";
+import { parseAmount } from "@/lib/validation";
 import { createWithNextCode } from "@/lib/sequence";
 
 /**
@@ -45,8 +46,14 @@ export async function createProject(formData) {
   }
 
   const clientAccessCode = accessCode();
-  const designFee = Number(String(formData.get("designFee") || "0").replace(/,/g, ""));
-  const amountPaid = Number(String(formData.get("amountPaid") || "0").replace(/,/g, ""));
+  const parsedFee = parseAmount(formData.get("designFee"));
+  const parsedPaid = parseAmount(formData.get("amountPaid"));
+  if (!parsedFee.ok || !parsedPaid.ok) {
+    const error = !parsedFee.ok ? `Design fee: ${parsedFee.error}` : `Amount paid: ${parsedPaid.error}`;
+    redirect("/projects?error=" + encodeURIComponent(error));
+  }
+  const designFee = parsedFee.value;
+  const amountPaid = parsedPaid.value;
 
   // Next project number for this year, safe against deletions and simultaneous creates.
   const created = await createWithNextCode({

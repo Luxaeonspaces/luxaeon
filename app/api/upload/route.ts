@@ -35,8 +35,6 @@ export async function POST(req: NextRequest) {
     const kind = String(form.get("kind") || "project"); // project | client | employee | finance | outflow | procurement
     const category = String(form.get("category") || "General");
     const description = String(form.get("description") || "");
-    const uploadedByRole = String(form.get("uploadedByRole") || "staff");
-    const uploadedByName = String(form.get("uploadedBy") || "");
 
     if (!file) {
       return NextResponse.json({ error: "file required" }, { status: 400 });
@@ -59,13 +57,11 @@ export async function POST(req: NextRequest) {
       transactionId,
       userId,
       projectCode,
-      accessCode: String(form.get("accessCode") || ""),
-      uploadedByRole,
     });
     if (!auth.ok) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
-    const staffName = (auth.user as any)?.fullName as string | undefined;
+    const staffName = auth.user.fullName;
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
 
     if (kind === "procurement") {
@@ -117,8 +113,8 @@ export async function POST(req: NextRequest) {
           action: "Document Uploaded",
           details: `${category}: ${file.name}`,
           performedBy: staffName || "Finance",
-          role: auth.user?.role || null,
-          department: auth.user?.department || null,
+          role: auth.user.role || null,
+          department: auth.user.department || null,
         },
       }).catch(() => {});
       return NextResponse.json({ ok: true, id: doc.id, filename: safe });
@@ -143,11 +139,8 @@ export async function POST(req: NextRequest) {
     }
 
     // ---- Project / client documents ----
-    const project = auth.project!;
-    // Staff uploads are attributed to the signed-in user (not a name sent by the browser).
-    const uploader = auth.isClient
-      ? uploadedByName || project.clientName
-      : staffName || "Staff";
+    // Uploads are attributed to the signed-in user (not a name sent by the browser).
+    const uploader = staffName || "Staff";
 
     const subdir = kind === "client" ? "client_docs" : "uploads";
     const safe = `${projectCode}_${Date.now()}_${safeName}`;
@@ -160,7 +153,7 @@ export async function POST(req: NextRequest) {
           filename: safe,
           originalName: file.name,
           uploadedBy: uploader,
-          uploadedByRole: auth.isClient ? "client" : uploadedByRole,
+          uploadedByRole: "staff",
           description: description || null,
         },
       });

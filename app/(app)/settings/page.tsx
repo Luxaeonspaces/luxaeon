@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/session";
 import { changePassword } from "./actions";
 import SubmitButton from "@/app/components/SubmitButton";
+import { COMPANY } from "@/lib/brand";
 
 export default async function SettingsPage({ searchParams }: { searchParams?: { ok?: string; created?: string; error?: string } }) {
   const { user } = await requireUser();
@@ -18,10 +19,10 @@ export default async function SettingsPage({ searchParams }: { searchParams?: { 
           <strong>Department:</strong> {user.department || "—"}
         </p>
         <p>
-          <strong>Company:</strong> Luxaeon Spaces
+          <strong>Company:</strong> {COMPANY.displayName}
         </p>
         <p>
-          <strong>Founder:</strong> Oluwabukunmi OMISORE · +234 902 114 4350 · luxaeonspaces@gmail.com
+          <strong>Founder:</strong> {COMPANY.founder} · {COMPANY.phoneDisplay} · {COMPANY.email}
         </p>
       </div>
 

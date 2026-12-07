@@ -65,8 +65,6 @@ export async function POST(req) {
       transactionId,
       userId,
       projectCode,
-      accessCode,
-      uploadedByRole,
       fileName,
       fileSize,
     } = body;
@@ -92,8 +90,6 @@ export async function POST(req) {
       transactionId,
       userId,
       projectCode,
-      accessCode,
-      uploadedByRole,
     });
     if (!auth.ok) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });

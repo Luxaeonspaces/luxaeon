@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getPerms, type SessionUser } from "@/lib/rbac";
+import { getSessionUser } from "@/lib/sessionUser";
 import { retrieveFile } from "@/lib/fileStorage";
 import path from "path";
 
@@ -52,9 +51,8 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: { kind: string; filename: string } }
 ) {
-  const session = await getServerSession(authOptions);
-  const sessionUser = session?.user as (SessionUser & { active?: boolean }) | undefined;
-  if (!sessionUser?.id || sessionUser.active === false) {
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -81,7 +79,7 @@ export async function GET(
       zip: "application/zip",
       csv: "text/csv",
     };
-    return new NextResponse(data, {
+    return new NextResponse(new Uint8Array(data), {
       headers: {
         "Content-Type": types[ext || ""] || "application/octet-stream",
         "Content-Disposition": `attachment; filename="${filename.replace(/"/g, "")}"`,

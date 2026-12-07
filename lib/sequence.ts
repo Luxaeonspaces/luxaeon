@@ -6,16 +6,24 @@
  * "count of rows + 1", which repeated numbers after a deletion and collided when two
  * requests ran at the same moment. If two requests still pick the same number, the
  * database's unique constraint rejects one of them and it retries with the next number.
- *
- * @param {object} opts
- * @param {string} opts.prefix                  e.g. "LX-TXN-2026-"
- * @param {number} opts.pad                     digits, e.g. 5 -> 00042
- * @param {(prefix: string) => Promise<string[]>} opts.existingCodes  codes that start with the prefix
- * @param {(code: string) => Promise<any>} opts.create               creates the row with that code
  */
-export async function createWithNextCode({ prefix, pad, existingCodes, create }) {
+export async function createWithNextCode<T>({
+  prefix,
+  pad,
+  existingCodes,
+  create,
+}: {
+  /** e.g. "LX-TXN-2026-" */
+  prefix: string;
+  /** digits, e.g. 5 -> 00042 */
+  pad: number;
+  /** codes that start with the prefix */
+  existingCodes: (prefix: string) => Promise<string[]>;
+  /** creates the row with that code */
+  create: (code: string) => Promise<T>;
+}): Promise<T> {
   const MAX_ATTEMPTS = 5;
-  let lastError;
+  let lastError: unknown;
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const codes = await existingCodes(prefix);
@@ -29,7 +37,7 @@ export async function createWithNextCode({ prefix, pad, existingCodes, create })
       return await create(code);
     } catch (error) {
       // P2002 = unique constraint violation: someone else took this number. Try the next one.
-      if (error?.code === "P2002") {
+      if ((error as { code?: string } | null)?.code === "P2002") {
         lastError = error;
         continue;
       }

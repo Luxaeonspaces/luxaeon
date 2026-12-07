@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { createTransaction } from "@/lib/txn";
 import { revalidatePath } from "next/cache";
+import { parseAmount, parseIntInRange } from "@/lib/validation";
 import { redirect } from "next/navigation";
 
 export async function setTarget(formData) {
@@ -15,15 +16,24 @@ export async function setTarget(formData) {
   const employee = await prisma.user.findUnique({ where: { id: userId } });
   if (!employee) return;
 
+  const target = parseAmount(formData.get("targetAmount"));
+  const achieved = parseAmount(formData.get("achievedAmount"));
+  const leadsTarget = parseIntInRange(formData.get("leadsTarget"), 0, 100000, 0);
+  const leadsAchieved = parseIntInRange(formData.get("leadsAchieved"), 0, 100000, 0);
+  const invalid = [target, achieved, leadsTarget, leadsAchieved].find((r) => !r.ok);
+  if (invalid) {
+    redirect("/sales-targets?error=" + encodeURIComponent(invalid.error));
+  }
+
   await prisma.salesTarget.create({
     data: {
       userId,
       employeeName: employee.fullName,
       period: String(formData.get("period") || ""),
-      targetAmount: Number(String(formData.get("targetAmount") || "0").replace(/,/g, "")),
-      achievedAmount: Number(String(formData.get("achievedAmount") || "0").replace(/,/g, "")),
-      leadsTarget: Number(formData.get("leadsTarget") || 0),
-      leadsAchieved: Number(formData.get("leadsAchieved") || 0),
+      targetAmount: target.value,
+      achievedAmount: achieved.value,
+      leadsTarget: leadsTarget.value,
+      leadsAchieved: leadsAchieved.value,
       notes: String(formData.get("notes") || "") || null,
       setBy: user.fullName,
     },
@@ -44,8 +54,14 @@ export async function updateAchievement(formData) {
     throw new Error("Not allowed to update this target");
   }
 
-  const newAchieved = Number(String(formData.get("achievedAmount") || existing.achievedAmount).replace(/,/g, ""));
-  const newLeads = Number(formData.get("leadsAchieved") || existing.leadsAchieved);
+  const achievedResult = parseAmount(formData.get("achievedAmount"), existing.achievedAmount);
+  const leadsResult = parseIntInRange(formData.get("leadsAchieved"), 0, 100000, existing.leadsAchieved);
+  if (!achievedResult.ok || !leadsResult.ok) {
+    const error = !achievedResult.ok ? achievedResult.error : leadsResult.error;
+    redirect("/sales-targets?error=" + encodeURIComponent(error));
+  }
+  const newAchieved = achievedResult.value;
+  const newLeads = leadsResult.value;
   const prev = existing.achievedAmount || 0;
   const delta = newAchieved - prev;
   const postFinance = formData.get("postFinance") === "on" || formData.get("postFinance") === "true";

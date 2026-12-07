@@ -2,13 +2,15 @@
 
 import { requireUser } from "@/lib/session";
 import { createTransaction } from "@/lib/txn";
+import { parsePositiveAmount } from "@/lib/validation";
 import { revalidatePath } from "next/cache";
 
 export async function addTransaction(formData) {
   const { user, perms } = await requireUser();
   if (!perms.canSeeFinance) throw new Error("Not allowed");
-  const amount = Number(formData.get("amount") || 0);
-  if (amount <= 0) return;
+  const parsedAmount = parsePositiveAmount(formData.get("amount"));
+  if (!parsedAmount.ok) return;
+  const amount = parsedAmount.value;
   await createTransaction(
     {
       type: String(formData.get("type") || "Expense"),

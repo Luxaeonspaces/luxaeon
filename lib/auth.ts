@@ -124,21 +124,20 @@ export const authOptions: NextAuthOptions = {
           role: user.role,
           department: user.department,
           pwv: passwordFingerprint(user.passwordHash),
-        } as any;
+        };
       },
     }),
   ],
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        const u = user as any;
-        token.id = u.id;
-        token.username = u.username;
-        token.fullName = u.fullName;
-        token.role = u.role;
-        token.department = u.department;
+        token.id = user.id;
+        token.username = user.username;
+        token.fullName = user.fullName;
+        token.role = user.role;
+        token.department = user.department;
         token.active = true;
-        token.pwv = u.pwv;
+        token.pwv = user.pwv;
         token.checkedAt = Date.now();
         return token;
       }
@@ -184,16 +183,17 @@ export const authOptions: NextAuthOptions = {
       // Revoked (disabled, deleted or password changed): return a session with no user.
       // Every page and API route already treats a missing session.user as signed out.
       if (token.revoked) {
-        return { expires: session.expires } as any;
+        return { expires: session.expires };
       }
-      if (session.user) {
-        (session.user as any).id = token.id;
-        (session.user as any).username = token.username;
-        (session.user as any).fullName = token.fullName;
-        (session.user as any).role = token.role;
-        (session.user as any).department = token.department;
-        (session.user as any).active = token.active !== false;
-        (session.user as any).disabledReason = token.disabledReason;
+      if (session.user && token.id) {
+        session.user = {
+          ...session.user,
+          id: token.id,
+          username: token.username ?? "",
+          fullName: token.fullName ?? "",
+          role: token.role ?? "",
+          department: token.department ?? null,
+        };
       }
       return session;
     },

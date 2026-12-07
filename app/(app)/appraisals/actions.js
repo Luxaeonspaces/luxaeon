@@ -3,7 +3,17 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { parseAmount, parseIntInRange } from "@/lib/validation";
 import { redirect } from "next/navigation";
+
+/** Reads 0–5 rating fields (blank = 0, not rated). Anything else is rejected. */
+function readScores(formData, names) {
+  const results = names.map((name) => parseIntInRange(formData.get(name), 0, 5, 0));
+  if (results.some((r) => !r.ok)) {
+    redirect(`/appraisals?error=${encodeURIComponent("Ratings must be whole numbers from 1 to 5")}`);
+  }
+  return results.map((r) => r.value);
+}
 
 function avg(nums) {
   const v = nums.filter((n) => n > 0);
@@ -14,17 +24,22 @@ function avg(nums) {
 /** Employee: create self-appraisal + KPIs (quarterly) */
 export async function submitSelfAppraisal(formData) {
   const { user } = await requireUser();
-  const year = Number(formData.get("year") || new Date().getFullYear());
+  const thisYear = new Date().getFullYear();
+  const yearResult = parseIntInRange(formData.get("year"), thisYear - 5, thisYear + 1, thisYear);
   const quarter = String(formData.get("quarter") || "Q1");
+  if (!["Q1", "Q2", "Q3", "Q4"].includes(quarter) || !yearResult.ok) {
+    redirect(`/appraisals?error=${encodeURIComponent("Choose a valid quarter and year")}`);
+  }
+  const year = yearResult.value;
   const period = `${year}-${quarter}`;
 
-  const selfScores = [
-    Number(formData.get("selfQuality") || 0),
-    Number(formData.get("selfTeamwork") || 0),
-    Number(formData.get("selfReliability") || 0),
-    Number(formData.get("selfInitiative") || 0),
-    Number(formData.get("selfCommunication") || 0),
-  ];
+  const selfScores = readScores(formData, [
+    "selfQuality",
+    "selfTeamwork",
+    "selfReliability",
+    "selfInitiative",
+    "selfCommunication",
+  ]);
 
   // Pull latest sales target for this user + period if Sales
   let selfSalesTarget = null;
@@ -44,8 +59,14 @@ export async function submitSelfAppraisal(formData) {
     selfSalesAchieved = target2.achievedAmount;
   }
   // allow override from form
-  if (formData.get("selfSalesTarget")) selfSalesTarget = Number(formData.get("selfSalesTarget") || 0);
-  if (formData.get("selfSalesAchieved")) selfSalesAchieved = Number(formData.get("selfSalesAchieved") || 0);
+  if (formData.get("selfSalesTarget")) {
+    const r = parseAmount(formData.get("selfSalesTarget"));
+    if (r.ok) selfSalesTarget = r.value;
+  }
+  if (formData.get("selfSalesAchieved")) {
+    const r = parseAmount(formData.get("selfSalesAchieved"));
+    if (r.ok) selfSalesAchieved = r.value;
+  }
 
   await prisma.appraisal.create({
     data: {
@@ -87,13 +108,13 @@ export async function hrApproveAppraisal(formData) {
   if (!existing || existing.status !== "HOD Approved") {
     redirect(`/appraisals?error=${encodeURIComponent("Awaiting HOD approval first")}`);
   }
-  const scores = [
-    Number(formData.get("qualityScore") || 0),
-    Number(formData.get("teamworkScore") || 0),
-    Number(formData.get("reliabilityScore") || 0),
-    Number(formData.get("initiativeScore") || 0),
-    Number(formData.get("communicationScore") || 0),
-  ];
+  const scores = readScores(formData, [
+    "qualityScore",
+    "teamworkScore",
+    "reliabilityScore",
+    "initiativeScore",
+    "communicationScore",
+  ]);
   await prisma.appraisal.update({
     where: { id },
     data: {
