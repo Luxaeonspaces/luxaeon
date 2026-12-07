@@ -7,6 +7,14 @@ import { createTransaction } from "@/lib/txn";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+/** The maker is matched by user id; the name is only used for old rows saved without an id. */
+function isMakerOf(
+  row: { requestedById: string | null; requestedBy: string },
+  user: { id: string; fullName: string }
+) {
+  return row.requestedById ? row.requestedById === user.id : row.requestedBy === user.fullName;
+}
+
 /** Design, Procurement, Founder, HOD can request */
 export async function requestProcurement(formData: FormData) {
   const { user, perms } = await requireUser();
@@ -53,8 +61,9 @@ export async function hodApproveProcurement(formData: FormData) {
   const id = String(formData.get("id"));
   const decision = String(formData.get("decision") || "approve");
   const note = String(formData.get("note") || "");
-  await prisma.procurementRequest.update({
-    where: { id },
+  // Only a request still waiting at this step can be decided here.
+  const result = await prisma.procurementRequest.updateMany({
+    where: { id, status: "Pending Procurement HOD" },
     data: {
       status: decision === "approve" ? "Pending Founder" : "Rejected",
       hodApprovedBy: user.fullName,
@@ -65,6 +74,9 @@ export async function hodApproveProcurement(formData: FormData) {
       procurementNote: note || null,
     },
   });
+  if (result.count === 0) {
+    redirect("/procurement?error=" + encodeURIComponent("This request is no longer waiting for Procurement HOD review"));
+  }
   revalidatePath("/procurement");
 }
 
@@ -74,8 +86,10 @@ export async function founderApproveProcurement(formData: FormData) {
   const id = String(formData.get("id"));
   const decision = String(formData.get("decision") || "approve");
   const note = String(formData.get("note") || "");
-  await prisma.procurementRequest.update({
-    where: { id },
+  // Only a request waiting for the Founder can be decided here. Without this, a
+  // Disbursed or Rejected request could be pushed back to Pending Finance and paid twice.
+  const result = await prisma.procurementRequest.updateMany({
+    where: { id, status: "Pending Founder" },
     data: {
       status: decision === "approve" ? "Pending Finance" : "Rejected",
       founderApprovedBy: user.fullName,
@@ -83,6 +97,9 @@ export async function founderApproveProcurement(formData: FormData) {
       founderDate: new Date().toISOString(),
     },
   });
+  if (result.count === 0) {
+    redirect("/procurement?error=" + encodeURIComponent("This request is no longer waiting for Founder approval"));
+  }
   revalidatePath("/procurement");
 }
 
@@ -96,8 +113,8 @@ export async function financeDisburseProcurement(formData: FormData) {
   if (!row || row.status !== "Pending Finance") return;
 
   if (decision === "reject") {
-    await prisma.procurementRequest.update({
-      where: { id },
+    await prisma.procurementRequest.updateMany({
+      where: { id, status: "Pending Finance" },
       data: {
         status: "Rejected",
         financeReleasedBy: user.fullName,
@@ -109,27 +126,44 @@ export async function financeDisburseProcurement(formData: FormData) {
     return;
   }
 
-  const txn = await createTransaction(
-    {
-      type: "Expense",
-      category: "Procurement",
-      description: `${row.title} · ${row.projectCode || ""} · ${row.payeeName || row.vendorPreferred || ""}`,
-      amount: row.estimatedCost,
-      projectCode: row.projectCode,
-      createdBy: user.fullName,
-    },
-    user
-  );
-
-  await prisma.procurementRequest.update({
-    where: { id },
+  // Claim the request first with a conditional update, so a double-click or two
+  // finance users disbursing at the same moment can only create ONE expense.
+  const claimed = await prisma.procurementRequest.updateMany({
+    where: { id, status: "Pending Finance" },
     data: {
       status: "Disbursed",
       financeReleasedBy: user.fullName,
       financeNote: note || null,
       financeDate: new Date().toISOString(),
-      linkedTxnId: txn.txnId,
     },
+  });
+  if (claimed.count === 0) return;
+
+  let txn;
+  try {
+    txn = await createTransaction(
+      {
+        type: "Expense",
+        category: "Procurement",
+        description: `${row.title} · ${row.projectCode || ""} · ${row.payeeName || row.vendorPreferred || ""}`,
+        amount: row.estimatedCost,
+        projectCode: row.projectCode,
+        createdBy: user.fullName,
+      },
+      user
+    );
+  } catch (e) {
+    // Put it back in the finance queue so it can be retried.
+    await prisma.procurementRequest.update({
+      where: { id },
+      data: { status: "Pending Finance", financeReleasedBy: null, financeNote: row.financeNote, financeDate: row.financeDate },
+    });
+    throw e;
+  }
+
+  await prisma.procurementRequest.update({
+    where: { id },
+    data: { linkedTxnId: txn.txnId },
   });
   revalidatePath("/procurement");
   revalidatePath("/finance");
@@ -146,18 +180,34 @@ export async function editProcurement(formData: FormData) {
   if (!editableStatuses.includes(row.status)) {
     redirect("/procurement?error=" + encodeURIComponent("This request can no longer be edited"));
   }
-  const isMaker =
-    (row as any).requestedById === user.id || row.requestedBy === user.fullName;
+  const isMaker = isMakerOf(row, user);
   const isProcHod = perms.isFounder || (perms.isHod && perms.isProcurement);
   if (!isMaker && !isProcHod) {
     redirect("/procurement?error=" + encodeURIComponent("Only the maker or Head of Procurement can edit this request"));
   }
 
-  const nextStatus = row.status === "Recalled" ? "Pending Procurement HOD" : row.status;
+  // Any edit after the Procurement HOD has approved (cost, payee, bank details...) voids
+  // the earlier approvals: the request goes back to Pending Procurement HOD.
+  const wasApproved = row.status === "Pending Founder" || row.status === "Pending Finance";
+  const nextStatus = row.status === "Recalled" || wasApproved ? "Pending Procurement HOD" : row.status;
+  const editNote =
+    row.status === "Recalled"
+      ? `Edited after recall by ${user.fullName}`
+      : wasApproved
+        ? `Edited by ${user.fullName} after approval: sent back for re-approval`
+        : row.hodNote;
   await prisma.procurementRequest.update({
     where: { id },
     data: {
       status: nextStatus,
+      ...(wasApproved
+        ? {
+            hodApprovedBy: null,
+            founderApprovedBy: null,
+            founderNote: null,
+            founderDate: null,
+          }
+        : {}),
       title: String(formData.get("title") || row.title),
       description: String(formData.get("description") || "") || null,
       category: String(formData.get("category") || "") || null,
@@ -168,12 +218,19 @@ export async function editProcurement(formData: FormData) {
       payeeBankName: String(formData.get("payeeBankName") || "") || null,
       payeeAccountNo: String(formData.get("payeeAccountNo") || "") || null,
       payeeAccountName: String(formData.get("payeeAccountName") || "") || null,
-      hodNote: row.status === "Recalled" ? `Edited after recall by ${user.fullName}` : row.hodNote,
+      hodNote: editNote,
       hodDate: new Date().toISOString(),
     },
   });
   revalidatePath("/procurement");
-  redirect("/procurement?ok=" + encodeURIComponent("Procurement request updated"));
+  redirect(
+    "/procurement?ok=" +
+      encodeURIComponent(
+        wasApproved
+          ? "Procurement request updated and sent back to Procurement HOD for re-approval"
+          : "Procurement request updated"
+      )
+  );
 }
 
 
@@ -196,8 +253,7 @@ export async function recallProcurement(formData: FormData) {
     redirect("/procurement?error=" + encodeURIComponent("Cannot recall from this stage"));
   }
 
-  const isMaker =
-    (row as any).requestedById === user.id || row.requestedBy === user.fullName;
+  const isMaker = isMakerOf(row, user);
   let allowed = false;
   if (row.status === "Pending Finance") {
     allowed = perms.isFounder || perms.isHeadOfFinance;
@@ -246,8 +302,7 @@ export async function cancelProcurement(formData: FormData) {
     redirect("/procurement?error=" + encodeURIComponent("Cannot cancel at this stage"));
   }
 
-  const isMaker =
-    (row as any).requestedById === user.id || row.requestedBy === user.fullName;
+  const isMaker = isMakerOf(row, user);
   if (
     !perms.isFounder &&
     !perms.isHeadOfFinance &&
@@ -277,8 +332,7 @@ export async function resubmitProcurement(formData: FormData) {
   const row = await prisma.procurementRequest.findUnique({ where: { id } });
   if (!row) redirect("/procurement?error=" + encodeURIComponent("Request not found"));
   if (row.status !== "Recalled") redirect("/procurement?error=" + encodeURIComponent("Only recalled requests can be resubmitted"));
-  const isMaker =
-    (row as any).requestedById === user.id || row.requestedBy === user.fullName;
+  const isMaker = isMakerOf(row, user);
   if (!isMaker) redirect("/procurement?error=" + encodeURIComponent("Only the maker can resubmit"));
 
   await prisma.procurementRequest.update({

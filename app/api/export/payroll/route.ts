@@ -16,7 +16,8 @@ export async function GET(req: NextRequest) {
     role: u.role,
     department: u.department,
   });
-  if (!perms.canManageHr && !perms.canSeeFinance && !perms.isFounder) {
+  // Every employee's pay: same rule as the Payroll page (Founder, HR, Head of Finance).
+  if (!perms.canManagePayroll) {
     return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   }
 

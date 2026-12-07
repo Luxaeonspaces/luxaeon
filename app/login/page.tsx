@@ -14,6 +14,8 @@ const MESSAGES: Record<string, string> = {
   DELETED:
     "This account has been deleted or does not exist. Contact the Founder or Head of IT.",
   INVALID: "Incorrect username or password.",
+  DEFAULT_PASSWORD:
+    "That default password has been disabled for security. Contact the Founder or Head of IT to reset your password.",
   MISSING: "Enter both username and password.",
   ERROR: "Something went wrong. Try again.",
 };
@@ -54,7 +56,9 @@ function LoginForm() {
       });
 
       if (res?.error) {
-        setError(MESSAGES.INVALID);
+        // Only the retired-default case gets its own message; everything else stays
+        // generic so the form does not reveal which usernames exist.
+        setError(res.error === "DEFAULT_PASSWORD" ? MESSAGES.DEFAULT_PASSWORD : MESSAGES.INVALID);
         setLoading(false);
         return;
       }

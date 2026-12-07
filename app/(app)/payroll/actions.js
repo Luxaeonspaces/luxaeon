@@ -78,20 +78,24 @@ export async function founderApproveBatch(formData) {
   if (!perms.isFounder) throw new Error("Founder only");
   const id = String(formData.get("id"));
   const decision = String(formData.get("decision") || "approve");
+  // Only a batch waiting for the Founder can be decided (a Paid batch must not be re-opened).
   if (decision === "reject") {
-    await prisma.payrollBatch.update({
-      where: { id },
+    await prisma.payrollBatch.updateMany({
+      where: { id, status: "Pending Founder" },
       data: { status: "Rejected", founderApprovedBy: user.fullName, founderApprovedAt: new Date().toISOString() },
     });
   } else {
-    await prisma.payrollBatch.update({
-      where: { id },
+    const result = await prisma.payrollBatch.updateMany({
+      where: { id, status: "Pending Founder" },
       data: {
         status: "Approved",
         founderApprovedBy: user.fullName,
         founderApprovedAt: new Date().toISOString(),
       },
     });
+    if (result.count === 0) {
+      redirect("/payroll?error=" + encodeURIComponent("This batch is no longer waiting for Founder approval"));
+    }
     await prisma.payrollRecord.updateMany({
       where: { batchId: id },
       data: { status: "Approved", approvedBy: user.fullName, approvedAt: new Date().toISOString() },
@@ -114,25 +118,39 @@ export async function disburseBatch(formData) {
   if (!batch || batch.status !== "Approved") return;
   if (batch.linkedTxnId) return;
 
-  const txn = await createTransaction(
-    {
-      type: "Expense",
-      category: "Payroll",
-      description: `Payroll batch · ${batch.period} · ${batch.employeeCount} employees · prepared by ${batch.preparedBy}`,
-      amount: batch.totalNet,
-      createdBy: user.fullName,
-    },
-    user
-  );
+  // Claim the batch first with a conditional update, so a double-click can only
+  // create ONE payroll expense.
+  const paidAt = new Date().toISOString();
+  const claimed = await prisma.payrollBatch.updateMany({
+    where: { id, status: "Approved", linkedTxnId: null },
+    data: { status: "Paid", paidBy: user.fullName, paidAt },
+  });
+  if (claimed.count === 0) return;
+
+  let txn;
+  try {
+    txn = await createTransaction(
+      {
+        type: "Expense",
+        category: "Payroll",
+        description: `Payroll batch · ${batch.period} · ${batch.employeeCount} employees · prepared by ${batch.preparedBy}`,
+        amount: batch.totalNet,
+        createdBy: user.fullName,
+      },
+      user
+    );
+  } catch (e) {
+    // Put it back to Approved so it can be retried.
+    await prisma.payrollBatch.update({
+      where: { id },
+      data: { status: "Approved", paidBy: null, paidAt: null },
+    });
+    throw e;
+  }
 
   await prisma.payrollBatch.update({
     where: { id },
-    data: {
-      status: "Paid",
-      paidBy: user.fullName,
-      paidAt: new Date().toISOString(),
-      linkedTxnId: txn.txnId,
-    },
+    data: { linkedTxnId: txn.txnId },
   });
   await prisma.payrollRecord.updateMany({
     where: { batchId: id },

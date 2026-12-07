@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { csvResponse } from "@/lib/excel";
+import { getPerms } from "@/lib/rbac";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -11,9 +12,16 @@ export async function GET(req: NextRequest) {
   const projectCode = new URL(req.url).searchParams.get("projectCode");
   const all = new URL(req.url).searchParams.get("all") === "1";
 
-  const where = projectCode ? { projectCode } : all ? undefined : undefined;
   if (!projectCode && !all) {
     return NextResponse.json({ error: "projectCode or all=1 required" }, { status: 400 });
+  }
+  // Per-project export is offered on every project page; the company-wide export is
+  // only offered to Founder, Procurement and Head of Finance (procurement page).
+  if (!projectCode) {
+    const perms = getPerms(session.user as any);
+    if (!perms.isFounder && !perms.isProcurement && !perms.isHeadOfFinance) {
+      return NextResponse.json({ error: "Not allowed" }, { status: 403 });
+    }
   }
 
   const rowsDb = await prisma.procurementRequest.findMany({

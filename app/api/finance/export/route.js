@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getPerms } from "@/lib/rbac";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { logTxnAudit } from "@/lib/txnAudit";
 
@@ -16,6 +17,10 @@ function esc(v) {
 export async function GET(req) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // Same rule as the Finance pages that link here.
+  if (!getPerms(session.user).canSeeFinance) {
+    return NextResponse.json({ error: "Not allowed" }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id");

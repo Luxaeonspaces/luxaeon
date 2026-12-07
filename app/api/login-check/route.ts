@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { isDemoFounderLogin } from "@/lib/demoAuth";
+import { isRetiredPassword } from "@/lib/passwordPolicy";
 
 /** Pre-check so the UI can show disabled/deleted clearly (NextAuth often hides custom errors). */
 export async function POST(req: NextRequest) {
@@ -14,8 +14,8 @@ export async function POST(req: NextRequest) {
     if (!username || !password) {
       return NextResponse.json({ ok: false, code: "MISSING" });
     }
-    if (isDemoFounderLogin(username, password)) {
-      return NextResponse.json({ ok: true });
+    if (isRetiredPassword(password)) {
+      return NextResponse.json({ ok: false, code: "DEFAULT_PASSWORD" });
     }
     const user = await prisma.user.findUnique({ where: { username } });
     if (!user) {

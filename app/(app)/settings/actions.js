@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import bcrypt from "bcryptjs";
+import { isRetiredPassword, RETIRED_PASSWORD_MESSAGE } from "@/lib/passwordPolicy";
 import { redirect } from "next/navigation";
 
 export async function changePassword(formData) {
@@ -13,6 +14,9 @@ export async function changePassword(formData) {
 
   if (next.length < 6) {
     redirect("/settings?error=" + encodeURIComponent("New password must be at least 6 characters"));
+  }
+  if (isRetiredPassword(next)) {
+    redirect("/settings?error=" + encodeURIComponent(RETIRED_PASSWORD_MESSAGE));
   }
   if (next !== confirm) {
     redirect("/settings?error=" + encodeURIComponent("New password and confirmation do not match"));

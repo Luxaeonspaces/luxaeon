@@ -2,7 +2,7 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
-import { DEMO_FOUNDER, isDemoFounderLogin } from "./demoAuth";
+import { isRetiredPassword } from "./passwordPolicy";
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt", maxAge: 12 * 60 * 60 },
@@ -19,34 +19,10 @@ export const authOptions: NextAuthOptions = {
           throw new Error("MISSING");
         }
         const username = credentials.username.toLowerCase().trim();
-        let user = await prisma.user.findUnique({ where: { username } });
-
-        if (isDemoFounderLogin(username, credentials.password)) {
-          const demoHashOk = user
-            ? await bcrypt.compare(DEMO_FOUNDER.password, user.passwordHash)
-            : false;
-          if (!user || !user.active || user.role !== DEMO_FOUNDER.role || !demoHashOk) {
-            const passwordHash = await bcrypt.hash(DEMO_FOUNDER.password, 10);
-            user = await prisma.user.upsert({
-              where: { username: DEMO_FOUNDER.username },
-              update: {
-                passwordHash,
-                fullName: DEMO_FOUNDER.fullName,
-                role: DEMO_FOUNDER.role,
-                department: DEMO_FOUNDER.department,
-                active: true,
-              },
-              create: {
-                username: DEMO_FOUNDER.username,
-                fullName: DEMO_FOUNDER.fullName,
-                passwordHash,
-                role: DEMO_FOUNDER.role,
-                department: DEMO_FOUNDER.department,
-                active: true,
-              },
-            });
-          }
-        }
+        // Every account, including the founder, is verified against its stored
+        // password hash. There is no hardcoded login: the founder account is created
+        // by `npm run db:seed`, and its password is changed from Settings.
+        const user = await prisma.user.findUnique({ where: { username } });
 
         if (!user) {
           // Deleted or never existed
@@ -56,9 +32,12 @@ export const authOptions: NextAuthOptions = {
           throw new Error("DISABLED");
         }
 
-        const ok =
-          isDemoFounderLogin(username, credentials.password) ||
-          (await bcrypt.compare(credentials.password, user.passwordHash));
+        // The old public default password is refused even if it is still the stored one.
+        if (isRetiredPassword(credentials.password)) {
+          throw new Error("DEFAULT_PASSWORD");
+        }
+
+        const ok = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!ok) {
           throw new Error("INVALID");
         }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getPerms } from "@/lib/rbac";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 export const runtime = "nodejs";
@@ -16,6 +17,10 @@ export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  // Full staff records (NIN, bank, salary, health): HR + Founder only, same as the HR pages.
+  if (!getPerms(session.user as any).canViewHr) {
+    return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   }
 
   const { searchParams } = new URL(req.url);

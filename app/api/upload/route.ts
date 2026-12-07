@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { storeFile } from "@/lib/fileStorage";
+import { authorizeUpload } from "@/lib/uploadAuth";
 
 export const runtime = "nodejs";
 
@@ -33,7 +32,7 @@ export async function POST(req: NextRequest) {
   try {
     const form = await req.formData();
     const file = form.get("file") as File | null;
-    const kind = String(form.get("kind") || "project"); // project | client | employee
+    const kind = String(form.get("kind") || "project"); // project | client | employee | finance | outflow | procurement
     const category = String(form.get("category") || "General");
     const description = String(form.get("description") || "");
     const uploadedByRole = String(form.get("uploadedByRole") || "staff");
@@ -47,44 +46,51 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: uploadError }, { status: 400 });
     }
 
+    const procurementId = String(form.get("procurementId") || "").trim();
+    const outflowId = String(form.get("outflowId") || "").trim();
+    const transactionId = String(form.get("transactionId") || "").trim();
+    const userId = String(form.get("userId") || "").trim();
+    const projectCode = String(form.get("projectCode") || "").trim();
 
-
+    const auth = await authorizeUpload({
+      kind,
+      procurementId,
+      outflowId,
+      transactionId,
+      userId,
+      projectCode,
+      accessCode: String(form.get("accessCode") || ""),
+      uploadedByRole,
+    });
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+    const staffName = (auth.user as any)?.fullName as string | undefined;
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
 
     if (kind === "procurement") {
-      const session = await getServerSession(authOptions);
-      if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      const procurementId = String(form.get("procurementId") || "").trim();
-      if (!procurementId) return NextResponse.json({ error: "procurementId required" }, { status: 400 });
-      const row = await prisma.procurementRequest.findUnique({ where: { id: procurementId } });
-      if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });
-      const safe = `PROC_${procurementId}_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const safe = `PROC_${procurementId}_${Date.now()}_${safeName}`;
       await storeFile("procurement_docs", safe, Buffer.from(await file.arrayBuffer()));
       const doc = await prisma.procurementDocument.create({
         data: {
           procurementId,
           filename: safe,
           originalName: file.name,
-          uploadedBy: (session.user as any).fullName || "Staff",
+          uploadedBy: staffName || "Staff",
         },
       });
       return NextResponse.json({ ok: true, id: doc.id, filename: safe });
     }
 
     if (kind === "outflow") {
-      const session = await getServerSession(authOptions);
-      if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      const outflowId = String(form.get("outflowId") || "").trim();
-      if (!outflowId) return NextResponse.json({ error: "outflowId required" }, { status: 400 });
-      const outflow = await prisma.outflowRequest.findUnique({ where: { id: outflowId } });
-      if (!outflow) return NextResponse.json({ error: "Outflow not found" }, { status: 404 });
-      const safe = `OUT_${outflowId}_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const safe = `OUT_${outflowId}_${Date.now()}_${safeName}`;
       await storeFile("outflow_docs", safe, Buffer.from(await file.arrayBuffer()));
       const doc = await prisma.outflowDocument.create({
         data: {
           outflowId,
           filename: safe,
           originalName: file.name,
-          uploadedBy: (session.user as any).fullName || "Staff",
+          uploadedBy: staffName || "Staff",
         },
       });
       return NextResponse.json({ ok: true, id: doc.id, filename: safe });
@@ -92,19 +98,8 @@ export async function POST(req: NextRequest) {
 
     // ---- Finance transaction documents ----
     if (kind === "finance") {
-      const session = await getServerSession(authOptions);
-      if (!session?.user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
-      const transactionId = String(form.get("transactionId") || "").trim();
-      if (!transactionId) {
-        return NextResponse.json({ error: "transactionId required" }, { status: 400 });
-      }
-      const txn = await prisma.transaction.findUnique({ where: { id: transactionId } });
-      if (!txn) {
-        return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
-      }
-      const safe = `FIN_${transactionId}_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const txn = auth.transaction!;
+      const safe = `FIN_${transactionId}_${Date.now()}_${safeName}`;
       await storeFile("finance_docs", safe, Buffer.from(await file.arrayBuffer()));
       const doc = await prisma.transactionDocument.create({
         data: {
@@ -112,7 +107,7 @@ export async function POST(req: NextRequest) {
           filename: safe,
           originalName: file.name,
           category,
-          uploadedBy: (session.user as any).fullName || "Finance",
+          uploadedBy: staffName || "Finance",
         },
       });
       await prisma.transactionAudit.create({
@@ -121,9 +116,9 @@ export async function POST(req: NextRequest) {
           txnId: txn.txnId,
           action: "Document Uploaded",
           details: `${category}: ${file.name}`,
-          performedBy: (session.user as any).fullName || "Finance",
-          role: (session.user as any).role || null,
-          department: (session.user as any).department || null,
+          performedBy: staffName || "Finance",
+          role: auth.user?.role || null,
+          department: auth.user?.department || null,
         },
       }).catch(() => {});
       return NextResponse.json({ ok: true, id: doc.id, filename: safe });
@@ -131,20 +126,7 @@ export async function POST(req: NextRequest) {
 
     // ---- Employee HR documents ----
     if (kind === "employee") {
-      const session = await getServerSession(authOptions);
-      if (!session?.user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
-      const userId = String(form.get("userId") || "").trim();
-      if (!userId) {
-        return NextResponse.json({ error: "userId required" }, { status: 400 });
-      }
-      const employee = await prisma.user.findUnique({ where: { id: userId } });
-      if (!employee) {
-        return NextResponse.json({ error: "Employee not found" }, { status: 404 });
-      }
-
-      const safe = `HR_${userId}_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const safe = `HR_${userId}_${Date.now()}_${safeName}`;
       await storeFile("hr_docs", safe, Buffer.from(await file.arrayBuffer()));
 
       const doc = await prisma.employeeDocument.create({
@@ -154,43 +136,21 @@ export async function POST(req: NextRequest) {
           originalName: file.name,
           category,
           description: description || null,
-          uploadedBy: (session.user as any).fullName || "HR",
+          uploadedBy: staffName || "HR",
         },
       });
       return NextResponse.json({ ok: true, id: doc.id, filename: safe });
     }
 
     // ---- Project / client documents ----
-    const projectCode = String(form.get("projectCode") || "").trim();
-    if (!projectCode) {
-      return NextResponse.json({ error: "projectCode required" }, { status: 400 });
-    }
-
-    const project = await prisma.project.findUnique({ where: { projectCode } });
-    if (!project) {
-      return NextResponse.json({ error: "Project not found" }, { status: 404 });
-    }
-
-    if (kind === "client" && uploadedByRole === "client") {
-      const access = String(form.get("accessCode") || "");
-      if (!access || access !== project.clientAccessCode) {
-        return NextResponse.json({ error: "Invalid access code" }, { status: 403 });
-      }
-    } else {
-      const session = await getServerSession(authOptions);
-      if (!session?.user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
-    }
-
-    const session = await getServerSession(authOptions);
-    const uploader =
-      uploadedByName ||
-      (session?.user as any)?.fullName ||
-      (uploadedByRole === "client" ? project.clientName : "Staff");
+    const project = auth.project!;
+    // Staff uploads are attributed to the signed-in user (not a name sent by the browser).
+    const uploader = auth.isClient
+      ? uploadedByName || project.clientName
+      : staffName || "Staff";
 
     const subdir = kind === "client" ? "client_docs" : "uploads";
-    const safe = `${projectCode}_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const safe = `${projectCode}_${Date.now()}_${safeName}`;
     await storeFile(subdir, safe, Buffer.from(await file.arrayBuffer()));
 
     if (kind === "client") {
@@ -200,7 +160,7 @@ export async function POST(req: NextRequest) {
           filename: safe,
           originalName: file.name,
           uploadedBy: uploader,
-          uploadedByRole,
+          uploadedByRole: auth.isClient ? "client" : uploadedByRole,
           description: description || null,
         },
       });

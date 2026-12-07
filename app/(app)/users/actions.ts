@@ -5,12 +5,44 @@ import { requireUser } from "@/lib/session";
 import bcrypt from "bcryptjs";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { randomInt } from "crypto";
+import { DEPARTMENTS } from "@/lib/rbac";
+import { isRetiredPassword, RETIRED_PASSWORD_MESSAGE } from "@/lib/passwordPolicy";
 
 function tempPassword() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let s = "Lx";
-  for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < 8; i++) s += chars[randomInt(chars.length)];
   return s;
+}
+
+/** Roles the Users page can assign. Founder can only be granted by a Founder. */
+const ASSIGNABLE_ROLES = ["Staff", "Department Head", "Founder"];
+
+/**
+ * Validates a requested role/department change. Returns an error message, or null when allowed.
+ * `current` is the target's existing values (undefined when creating a new user); keeping an
+ * existing value is always allowed, so legacy roles/departments already in the database still save.
+ */
+function roleChangeError(
+  actor: { id: string; isFounder: boolean },
+  next: { role: string; department: string },
+  current?: { id: string; role: string; department: string | null }
+) {
+  const roleChanged = !current || next.role !== current.role;
+  const deptChanged = !current || next.department !== (current.department || "");
+
+  if (roleChanged && !ASSIGNABLE_ROLES.includes(next.role)) return `Unknown role "${next.role}"`;
+  if (deptChanged && !(DEPARTMENTS as readonly string[]).includes(next.department)) {
+    return `Unknown department "${next.department}"`;
+  }
+  if (roleChanged && next.role === "Founder" && !actor.isFounder) {
+    return "Only the Founder can give someone the Founder role";
+  }
+  if (current && current.id === actor.id && !actor.isFounder && (roleChanged || deptChanged)) {
+    return "You cannot change your own role or department. Ask the Founder.";
+  }
+  return null;
 }
 
 export async function createUser(formData: FormData) {
@@ -28,6 +60,16 @@ export async function createUser(formData: FormData) {
     redirect("/users?error=" + encodeURIComponent("Username and full name are required"));
   }
 
+  const role = String(formData.get("role") || "Staff");
+  const department = String(formData.get("department") || "General");
+  const roleError = roleChangeError({ id: user.id, isFounder: perms.isFounder }, { role, department });
+  if (roleError) {
+    redirect("/users?error=" + encodeURIComponent(roleError));
+  }
+
+  if (isRetiredPassword(password)) {
+    redirect("/users?error=" + encodeURIComponent(RETIRED_PASSWORD_MESSAGE));
+  }
   if (useTemp || password.length < 6) {
     password = tempPassword();
   }
@@ -45,8 +87,8 @@ export async function createUser(formData: FormData) {
       username,
       fullName,
       passwordHash: await bcrypt.hash(password, 10),
-      role: String(formData.get("role") || "Staff"),
-      department: String(formData.get("department") || "General"),
+      role,
+      department,
       active: true,
     },
   });
@@ -83,8 +125,17 @@ export async function updateUser(formData: FormData) {
   }
   const targetRole = String(formData.get("role") || target.role);
   const targetActive = String(formData.get("active") || "1") === "1";
+  const targetDepartment = String(formData.get("department") || target.department || "General");
   if (target.role === "Founder" && !perms.isFounder && (targetRole !== target.role || targetActive !== target.active)) {
     redirect("/users?error=" + encodeURIComponent("Only Founder can change a Founder role or status"));
+  }
+  const roleError = roleChangeError(
+    { id: user.id, isFounder: perms.isFounder },
+    { role: targetRole, department: targetDepartment },
+    target
+  );
+  if (roleError) {
+    redirect("/users?error=" + encodeURIComponent(roleError));
   }
   if (newUsername && newUsername !== username) {
     const usernameExists = await prisma.user.findUnique({ where: { username: newUsername } });
@@ -98,7 +149,7 @@ export async function updateUser(formData: FormData) {
     data: {
       username: newUsername || username,
       role: targetRole,
-      department: String(formData.get("department") || target.department),
+      department: targetDepartment,
       active: targetActive,
     },
   });
@@ -132,6 +183,9 @@ export async function resetPassword(formData: FormData) {
     redirect("/users?error=" + encodeURIComponent("Only Founder can reset the Founder password"));
   }
 
+  if (isRetiredPassword(custom)) {
+    redirect("/users?error=" + encodeURIComponent(RETIRED_PASSWORD_MESSAGE));
+  }
   const password = custom.length >= 6 ? custom : tempPassword();
   await prisma.user.update({
     where: { username },

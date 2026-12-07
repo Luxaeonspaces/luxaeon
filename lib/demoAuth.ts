@@ -1,12 +1,11 @@
-/** Demo-stage founder credentials. Keep seed, login-check, and NextAuth in sync. */
+/**
+ * Founder account details used ONLY by prisma/seed.ts to create the first login.
+ * There is no default password: the seed reads it from the FOUNDER_INITIAL_PASSWORD
+ * environment variable. Login always checks the stored password hash.
+ */
 export const DEMO_FOUNDER = {
   username: "founder",
-  password: "Luxaeonspaces2026",
   fullName: "Oluwabukunmi OMISORE",
   role: "Founder",
   department: "Executive",
 } as const;
-
-export function isDemoFounderLogin(username: string, password: string) {
-  return username === DEMO_FOUNDER.username && password === DEMO_FOUNDER.password;
-}
