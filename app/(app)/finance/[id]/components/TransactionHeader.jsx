@@ -4,11 +4,11 @@ export default function TransactionHeader({ txnId }) {
   return (
     <div className="flex flex-wrap justify-between gap-2">
       <div className="main-header flex-1">
-        <p className="relative z-10 text-xs text-gold/90">
+        <p className="text-xs text-gold-ink">
           Transaction detail
         </p>
 
-        <h1 className="relative z-10 font-display text-2xl font-semibold">
+        <h1 className="font-display text-2xl font-semibold">
           {txnId}
         </h1>
       </div>

@@ -2,7 +2,7 @@ export default function LeaveTable({ rows }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[700px] text-left text-sm">
-        <thead className="text-xs uppercase text-gray-500">
+        <thead className="text-xs text-gray-500">
           <tr>
             <th className="py-1">Employee</th>
             <th className="py-1">Dates</th>

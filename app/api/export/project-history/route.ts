@@ -1,25 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getSessionUserWithPerms } from "@/lib/sessionUser";
 import { prisma } from "@/lib/prisma";
 import { csvResponse } from "@/lib/excel";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 export const runtime = "nodejs";
 
-async function loadHistory(projectCode: string) {
+// showFees: Finance and Founder only. Everyone else gets notes and activity, without any money.
+async function loadHistory(projectCode: string, showFees: boolean) {
   const project = await prisma.project.findUnique({ where: { projectCode } });
   if (!project) return null;
-  const payments = await prisma.transaction.findMany({
-    where: { projectCode, type: "Income" },
-    orderBy: { createdAt: "asc" },
-  });
+  const payments = showFees
+    ? await prisma.transaction.findMany({
+        where: { projectCode, type: "Income" },
+        orderBy: { createdAt: "asc" },
+      })
+    : [];
   const notes = await prisma.projectNote.findMany({
     where: { projectId: project.id },
     orderBy: { createdAt: "asc" },
   });
   const work = await prisma.workActivity.findMany({
-    where: { entityType: "project", entityId: projectCode },
+    where: {
+      entityType: "project",
+      entityId: projectCode,
+      // payment entries carry amounts
+      ...(showFees ? {} : { NOT: { action: { contains: "Payment" } } }),
+    },
     orderBy: { createdAt: "asc" },
     take: 100,
   });
@@ -28,15 +35,16 @@ async function loadHistory(projectCode: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await getSessionUserWithPerms();
+  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const showFees = auth.perms.canSeeFees;
 
   const url = new URL(req.url);
   const projectCode = url.searchParams.get("projectCode");
   const format = (url.searchParams.get("format") || "csv").toLowerCase();
   if (!projectCode) return NextResponse.json({ error: "projectCode required" }, { status: 400 });
 
-  const data = await loadHistory(projectCode);
+  const data = await loadHistory(projectCode, showFees);
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { project, payments, notes, work, balance } = data;
 
@@ -47,19 +55,23 @@ export async function GET(req: NextRequest) {
       ["Client", project.clientName],
       ["Stage", project.stage],
       ["Status", project.status],
-      ["Design Fee (₦)", project.designFee],
-      ["Amount Paid (₦)", project.amountPaid],
-      ["Balance (₦)", balance],
-      [],
-      ["PAYMENT HISTORY"],
-      ["Date", "Txn ID", "Description", "Amount (₦)", "Recorded by"],
-      ...payments.map((p) => [
-        p.date || p.createdAt.toISOString().slice(0, 10),
-        p.txnId,
-        p.description || "",
-        p.amount,
-        p.createdBy || "",
-      ]),
+      ...(showFees
+        ? [
+            ["Design Fee (₦)", project.designFee],
+            ["Amount Paid (₦)", project.amountPaid],
+            ["Balance (₦)", balance],
+            [],
+            ["PAYMENT HISTORY"],
+            ["Date", "Txn ID", "Description", "Amount (₦)", "Recorded by"],
+            ...payments.map((p) => [
+              p.date || p.createdAt.toISOString().slice(0, 10),
+              p.txnId,
+              p.description || "",
+              p.amount,
+              p.createdBy || "",
+            ]),
+          ]
+        : []),
       [],
       ["NOTES HISTORY"],
       ["Date", "By", "Note"],
@@ -96,14 +108,16 @@ export async function GET(req: NextRequest) {
     };
     draw("LUXAEON SPACES — Project History", true, 14);
     draw(`${project.projectCode} · ${project.clientName}`, true, 11);
-    draw(`Fee ${project.designFee.toLocaleString()} | Paid ${project.amountPaid.toLocaleString()} | Balance ${balance.toLocaleString()}`);
-    y -= 6;
-    draw("Payment history", true, 11);
-    payments.forEach((p) =>
-      draw(`${p.date || ""}  ${p.txnId}  ₦${p.amount.toLocaleString()}  ${p.description || ""}`.slice(0, 85), false, 8)
-    );
-    if (!payments.length) draw("No payments yet", false, 9);
-    y -= 6;
+    if (showFees) {
+      draw(`Fee ${project.designFee.toLocaleString()} | Paid ${project.amountPaid.toLocaleString()} | Balance ${balance.toLocaleString()}`);
+      y -= 6;
+      draw("Payment history", true, 11);
+      payments.forEach((p) =>
+        draw(`${p.date || ""}  ${p.txnId}  ₦${p.amount.toLocaleString()}  ${p.description || ""}`.slice(0, 85), false, 8)
+      );
+      if (!payments.length) draw("No payments yet", false, 9);
+      y -= 6;
+    }
     draw("Notes", true, 11);
     notes.slice(0, 12).forEach((n) => draw(`${n.createdAt.toISOString().slice(0, 10)} — ${n.note}`.slice(0, 85), false, 8));
     y -= 6;
@@ -122,6 +136,21 @@ export async function GET(req: NextRequest) {
 
   // Word-like HTML that Word opens
   if (format === "word" || format === "doc" || format === "docx") {
+    const feeLine = showFees
+      ? `<br>\nDesign fee: ₦${project.designFee.toLocaleString()} · Paid: ₦${project.amountPaid.toLocaleString()} · <b>Balance: ₦${balance.toLocaleString()}</b>`
+      : "";
+    const paymentSection = showFees
+      ? `<h2>Payment history</h2>
+<table><tr><th>Date</th><th>Txn ID</th><th>Description</th><th>Amount</th><th>By</th></tr>
+${payments
+  .map(
+    (p) =>
+      `<tr><td>${p.date || ""}</td><td>${p.txnId}</td><td>${p.description || ""}</td><td>₦${p.amount.toLocaleString()}</td><td>${p.createdBy || ""}</td></tr>`
+  )
+  .join("")}
+${payments.length ? "" : "<tr><td colspan=5>No payments yet</td></tr>"}
+</table>`
+      : "";
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>Project History ${project.projectCode}</title>
 <style>body{font-family:Calibri,Arial;margin:40px;color:#333}
@@ -131,18 +160,8 @@ th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;font-size:12px}
 th{background:#f7f3eb}</style></head><body>
 <h1>Luxaeon Spaces — Project History</h1>
 <p><b>${project.projectCode}</b> · ${project.clientName}<br>
-Stage: ${project.stage} · Status: ${project.status}<br>
-Design fee: ₦${project.designFee.toLocaleString()} · Paid: ₦${project.amountPaid.toLocaleString()} · <b>Balance: ₦${balance.toLocaleString()}</b></p>
-<h2>Payment history</h2>
-<table><tr><th>Date</th><th>Txn ID</th><th>Description</th><th>Amount</th><th>By</th></tr>
-${payments
-  .map(
-    (p) =>
-      `<tr><td>${p.date || ""}</td><td>${p.txnId}</td><td>${p.description || ""}</td><td>₦${p.amount.toLocaleString()}</td><td>${p.createdBy || ""}</td></tr>`
-  )
-  .join("")}
-${payments.length ? "" : "<tr><td colspan=5>No payments yet</td></tr>"}
-</table>
+Stage: ${project.stage} · Status: ${project.status}${feeLine}</p>
+${paymentSection}
 <h2>Notes history</h2>
 <table><tr><th>Date</th><th>By</th><th>Note</th></tr>
 ${notes

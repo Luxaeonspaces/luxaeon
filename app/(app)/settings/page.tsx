@@ -9,7 +9,7 @@ export default async function SettingsPage({ searchParams }: { searchParams?: { 
   return (
     <div className="space-y-6">
       <div className="main-header">
-        <h1 className="relative z-10 font-display text-2xl font-semibold">Settings</h1>
+        <h1 className="font-display text-2xl font-semibold">Settings</h1>
       </div>
       <div className="glass-card space-y-2 p-5 text-sm">
         <p>

@@ -4,9 +4,9 @@ export default function EmployeeHeader({ employee }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="main-header flex-1">
-        <p className="relative z-10 text-xs uppercase tracking-wide text-white/60">Employee profile</p>
-        <h1 className="relative z-10 font-display text-2xl font-semibold">{employee.fullName}</h1>
-        <p className="relative z-10 text-sm text-white/85">
+        <p className="text-xs text-muted">Employee profile</p>
+        <h1 className="font-display text-2xl font-semibold">{employee.fullName}</h1>
+        <p className="text-sm text-muted">
           {employee.role} · {employee.department || "—"} · @{employee.username}
         </p>
       </div>

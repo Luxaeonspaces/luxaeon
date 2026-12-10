@@ -8,7 +8,7 @@ export default async function LeadTable({ salesPeople, canEdit, canDelete }) {
   return (
     <div className="glass-card overflow-x-auto">
       <table className="w-full min-w-[800px] text-left text-sm">
-        <thead className="bg-cream/50 text-xs uppercase text-gray-500">
+        <thead className="bg-cream/50 text-xs text-gray-500">
           <tr>
             <th className="px-4 py-2">Name</th>
             <th className="px-4 py-2">Email</th>

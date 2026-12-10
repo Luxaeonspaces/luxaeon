@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 
 export default function AuthenticatedError({
@@ -14,20 +15,19 @@ export default function AuthenticatedError({
   }, [error]);
 
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-lg items-center justify-center">
-      <section className="glass-card w-full space-y-4 p-6 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.15em] text-gold">Page unavailable</p>
-        <h1 className="font-display text-2xl font-semibold text-burgundy">We could not load this section</h1>
-        <p className="text-sm text-gray-600">
-          Your work is safe. Try again, or return to the dashboard and continue from there.
+    <div className="flex min-h-[60dvh] items-center">
+      <section className="max-w-lg space-y-3" role="alert">
+        <h1 className="text-[length:var(--text-2xl)] leading-tight text-ink">This page did not load</h1>
+        <p className="text-sm text-muted">
+          Nothing you saved has been lost. Try again, or go back to the dashboard and continue from there.
         </p>
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap gap-2 pt-2">
           <button type="button" onClick={() => reset()} className="btn-primary">
             Try again
           </button>
-          <a href="/dashboard" className="rounded-xl border border-gold/50 bg-white/80 px-4 py-2.5 text-sm font-semibold text-burgundy">
-            Dashboard
-          </a>
+          <Link href="/dashboard" className="btn-secondary">
+            Go to dashboard
+          </Link>
         </div>
       </section>
     </div>

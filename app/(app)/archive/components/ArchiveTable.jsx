@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 
-export default async function ArchiveTable() {
+/** canSeeFees: fee, paid and balance columns are Finance and Founder only. */
+export default async function ArchiveTable({ canSeeFees = false }) {
   const projects = await prisma.project.findMany({
     where: {
       OR: [
@@ -17,8 +18,8 @@ export default async function ArchiveTable() {
       id: true,
       projectCode: true,
       clientName: true,
-      designFee: true,
-      amountPaid: true,
+      designFee: canSeeFees,
+      amountPaid: canSeeFees,
       salesPersonName: true,
     },
   });
@@ -27,13 +28,17 @@ export default async function ArchiveTable() {
     <div className="glass-card overflow-hidden">
       <div className="table-scroll">
         <table className="w-full text-left text-sm">
-          <thead className="bg-cream/60 text-xs uppercase text-gray-500">
+          <thead className="bg-cream/60 text-xs text-gray-500">
             <tr>
               <th className="px-4 py-2">Code</th>
               <th className="px-4 py-2">Client</th>
-              <th className="px-4 py-2">Fee</th>
-              <th className="px-4 py-2">Paid</th>
-              <th className="px-4 py-2">Balance</th>
+              {canSeeFees && (
+                <>
+                  <th className="px-4 py-2">Fee</th>
+                  <th className="px-4 py-2">Paid</th>
+                  <th className="px-4 py-2">Balance</th>
+                </>
+              )}
               <th className="px-4 py-2">Sales</th>
               <th className="px-4 py-2">Downloads</th>
               <th className="px-4 py-2"></th>
@@ -65,17 +70,13 @@ export default async function ArchiveTable() {
                     {project.clientName}
                   </td>
 
-                  <td className="px-4 py-2">
-                    ₦{(project.designFee || 0).toLocaleString()}
-                  </td>
-
-                  <td className="px-4 py-2">
-                    ₦{(project.amountPaid || 0).toLocaleString()}
-                  </td>
-
-                  <td className="px-4 py-2">
-                    ₦{balance.toLocaleString()}
-                  </td>
+                  {canSeeFees && (
+                    <>
+                      <td className="px-4 py-2">₦{(project.designFee || 0).toLocaleString()}</td>
+                      <td className="px-4 py-2">₦{(project.amountPaid || 0).toLocaleString()}</td>
+                      <td className="px-4 py-2">₦{balance.toLocaleString()}</td>
+                    </>
+                  )}
 
                   <td className="px-4 py-2 text-gray-600">
                     {project.salesPersonName || "—"}

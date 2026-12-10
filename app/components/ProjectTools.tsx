@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
+import { canGenerateProjectDocument } from "@/lib/feeAccess";
 
 type DocType =
   | "invoice"
@@ -23,7 +24,9 @@ const DOCS: { type: DocType; label: string }[] = [
   { type: "summary", label: "Full project pack" },
 ];
 
-export default function ProjectTools({ projectCode }: { projectCode: string }) {
+export default function ProjectTools({ projectCode, canSeeFees = false }: { projectCode: string; canSeeFees?: boolean }) {
+  // Documents that print fees are offered only to Finance and the Founder; the API refuses the rest anyway
+  const docs = DOCS.filter((d) => canGenerateProjectDocument(canSeeFees, d.type));
   const router = useRouter();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -150,7 +153,7 @@ export default function ProjectTools({ projectCode }: { projectCode: string }) {
 
         <p className="text-xs font-semibold text-gray-500">PDF (always works)</p>
         <div className="flex flex-wrap gap-2">
-          {DOCS.map((b) => (
+          {docs.map((b) => (
             <button
               key={`pdf-${b.type}`}
               type="button"
@@ -163,9 +166,9 @@ export default function ProjectTools({ projectCode }: { projectCode: string }) {
           ))}
         </div>
 
-        <p className="text-xs font-semibold text-gray-500">Word — template filled with live data</p>
+        <p className="text-xs font-semibold text-gray-500">Word template, filled with live data</p>
         <div className="flex flex-wrap gap-2">
-          {DOCS.filter((b) => b.type !== "summary").map((b) => (
+          {docs.filter((b) => b.type !== "summary").map((b) => (
             <button
               key={`docx-${b.type}`}
               type="button"

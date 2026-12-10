@@ -1,23 +1,27 @@
-export default function ProjectSummaryCards({ project, balance, progress }) {
+export default function ProjectSummaryCards({ project, balance, progress, canSeeFees }) {
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid gap-4 ${canSeeFees ? "sm:grid-cols-2 lg:grid-cols-4" : ""}`}>
         <div className="glass-card p-4 text-center">
-          <div className="text-xs uppercase text-gray-500">Stage</div>
+          <div className="text-xs text-gray-500">Stage</div>
           <div className="font-display text-lg font-bold text-brown">{project.stage}</div>
         </div>
+        {canSeeFees && (
+        <>
         <div className="glass-card p-4 text-center">
-          <div className="text-xs uppercase text-gray-500">Design fee</div>
+          <div className="text-xs text-gray-500">Design fee</div>
           <div className="font-display text-lg font-bold text-brown">₦{(project.designFee || 0).toLocaleString()}</div>
         </div>
         <div className="glass-card p-4 text-center">
-          <div className="text-xs uppercase text-gray-500">Paid</div>
+          <div className="text-xs text-gray-500">Paid</div>
           <div className="font-display text-lg font-bold text-brown">₦{(project.amountPaid || 0).toLocaleString()}</div>
         </div>
         <div className="glass-card p-4 text-center">
-          <div className="text-xs uppercase text-gray-500">Balance</div>
+          <div className="text-xs text-gray-500">Balance</div>
           <div className="font-display text-lg font-bold text-brown">₦{balance.toLocaleString()}</div>
         </div>
+        </>
+        )}
       </div>
 
       <div className="glass-card p-4">

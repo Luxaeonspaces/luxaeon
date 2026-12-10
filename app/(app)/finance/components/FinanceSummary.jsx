@@ -16,7 +16,7 @@ export default async function FinanceSummary() {
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <div className="glass-card p-4 text-center">
-        <div className="text-xs uppercase text-gray-500">
+        <div className="text-xs text-gray-500">
           Income
         </div>
 
@@ -26,7 +26,7 @@ export default async function FinanceSummary() {
       </div>
 
       <div className="glass-card p-4 text-center">
-        <div className="text-xs uppercase text-gray-500">
+        <div className="text-xs text-gray-500">
           Expenses
         </div>
 
@@ -36,7 +36,7 @@ export default async function FinanceSummary() {
       </div>
 
       <div className="glass-card p-4 text-center">
-        <div className="text-xs uppercase text-gray-500">
+        <div className="text-xs text-gray-500">
           Net
         </div>
 

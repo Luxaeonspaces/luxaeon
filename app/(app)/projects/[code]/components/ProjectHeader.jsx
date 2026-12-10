@@ -6,9 +6,9 @@ export default function ProjectHeader({ project, isLocked, canComplete, complete
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="main-header flex-1">
-          <p className="relative z-10 text-xs uppercase tracking-wide text-white/60">Project detail</p>
-          <h1 className="relative z-10 font-display text-2xl font-semibold">{project.projectCode}</h1>
-          <p className="relative z-10 text-sm text-white/85">
+          <p className="text-xs text-muted">Project detail</p>
+          <h1 className="font-display text-2xl font-semibold">{project.projectCode}</h1>
+          <p className="text-sm text-muted">
             {project.clientName}
             {project.projectName ? ` · ${project.projectName}` : ""}
             {project.salesPersonName ? ` · Sales: ${project.salesPersonName}` : ""}

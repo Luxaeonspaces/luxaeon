@@ -11,7 +11,7 @@ export default async function PayrollSection({ userId }) {
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[600px] text-left text-sm">
-          <thead className="bg-cream/50 text-xs uppercase text-gray-500">
+          <thead className="bg-cream/50 text-xs text-gray-500">
             <tr>
               <th className="px-4 py-2">Period</th>
               <th className="px-4 py-2">Basic</th>

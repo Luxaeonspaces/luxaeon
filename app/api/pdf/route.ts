@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getSessionUserWithPerms } from "@/lib/sessionUser";
+import { canGenerateProjectDocument, FEE_DOCUMENT_DENIED } from "@/lib/feeAccess";
 import { prisma } from "@/lib/prisma";
 import { PDFDocument, StandardFonts, rgb, PDFPage, PDFFont } from "pdf-lib";
 import { readFile } from "fs/promises";
@@ -128,13 +128,16 @@ function drawFooter(ctx: DrawCtx) {
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
+    const auth = await getSessionUserWithPerms();
+    if (!auth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await req.json();
     const type = body.type as string; // invoice | proposal | summary
+    if (!canGenerateProjectDocument(auth.perms.canSeeFees, type)) {
+      return NextResponse.json({ error: FEE_DOCUMENT_DENIED }, { status: 403 });
+    }
     const projectCode = body.projectCode as string | undefined;
 
     const pdf = await PDFDocument.create();

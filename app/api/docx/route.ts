@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getSessionUserWithPerms } from "@/lib/sessionUser";
+import { canGenerateProjectDocument, FEE_DOCUMENT_DENIED } from "@/lib/feeAccess";
 import { fillDocxTemplate, contextFromProjectCode } from "@/lib/docxFill";
 import type { TemplateContext } from "@/lib/templateMap";
 
@@ -8,13 +8,16 @@ export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
+    const auth = await getSessionUserWithPerms();
+    if (!auth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await req.json();
     const type = String(body.type || "invoice");
+    if (!canGenerateProjectDocument(auth.perms.canSeeFees, type)) {
+      return NextResponse.json({ error: FEE_DOCUMENT_DENIED }, { status: 403 });
+    }
     const projectCode = body.projectCode as string | undefined;
 
     if (!projectCode) {
@@ -51,12 +54,15 @@ export async function POST(req: NextRequest) {
 /** GET ?type=invoice&projectCode=LX-... for simple download links */
 export async function GET(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
+    const auth = await getSessionUserWithPerms();
+    if (!auth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const url = new URL(req.url);
     const type = url.searchParams.get("type") || "invoice";
+    if (!canGenerateProjectDocument(auth.perms.canSeeFees, type)) {
+      return NextResponse.json({ error: FEE_DOCUMENT_DENIED }, { status: 403 });
+    }
     const projectCode = url.searchParams.get("projectCode");
     if (!projectCode) {
       return NextResponse.json({ error: "projectCode required" }, { status: 400 });

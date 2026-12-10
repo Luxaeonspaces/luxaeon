@@ -31,8 +31,8 @@ export default async function ProjectsPage({
   return (
     <div className="space-y-6">
       <div className="main-header">
-        <h1 className="relative z-10 font-display text-2xl font-semibold">Projects</h1>
-        <p className="relative z-10 text-sm text-white/80">Pipeline · created by tracking</p>
+        <h1 className="font-display text-2xl font-semibold">Projects</h1>
+        <p className="text-sm text-muted">Pipeline · created by tracking</p>
       </div>
 
       <nav aria-label="Project views" className="flex max-w-full overflow-x-auto border-b border-gray-200">
@@ -81,12 +81,12 @@ export default async function ProjectsPage({
 
       {perms.canCreateProjects && (
         <Suspense fallback={<FormSkeleton />}>
-          <CreateProjectForm userFullName={user.fullName} formKey={searchParams?.ok || "create-project"} />
+          <CreateProjectForm userFullName={user.fullName} canSeeFees={perms.canSeeFees} formKey={searchParams?.ok || "create-project"} />
         </Suspense>
       )}
 
       <Suspense fallback={<TableSkeleton />}>
-        <ProjectsTable />
+        <ProjectsTable canSeeFees={perms.canSeeFees} />
       </Suspense>
     </div>
   );

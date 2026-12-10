@@ -13,8 +13,8 @@ export default async function PermissionsPage() {
   return (
     <div className="space-y-6">
       <div className="main-header">
-        <h1 className="relative z-10 font-display text-2xl font-semibold">Role-based access control</h1>
-        <p className="relative z-10 text-sm text-white/80">Permission matrix + expense approval workflow</p>
+        <h1 className="font-display text-2xl font-semibold">Role-based access control</h1>
+        <p className="text-sm text-muted">Permission matrix + expense approval workflow</p>
       </div>
 
       <OutflowWorkflowExplainer />

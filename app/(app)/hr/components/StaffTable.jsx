@@ -9,7 +9,7 @@ export default async function StaffTable() {
   return (
     <div className="glass-card overflow-hidden">
       <table className="w-full text-left text-sm">
-        <thead className="bg-whitesmoke text-xs uppercase text-gray-500">
+        <thead className="bg-whitesmoke text-xs text-gray-500">
           <tr>
             <th className="px-4 py-2">Name</th>
             <th className="px-4 py-2">Role / Dept</th>

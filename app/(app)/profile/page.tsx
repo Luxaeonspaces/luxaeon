@@ -30,7 +30,7 @@ export default async function ProfilePage() {
   return (
     <div className="space-y-6">
       <div className="main-header">
-        <h1 className="relative z-10 font-display text-2xl font-semibold">My Profile & Payslip</h1>
+        <h1 className="font-display text-2xl font-semibold">My Profile & Payslip</h1>
       </div>
 
       <Suspense fallback={<SummarySkeleton />}>

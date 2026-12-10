@@ -19,7 +19,7 @@ export default async function MySpaceSummary({ user }) {
     <>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="glass-card p-4">
-          <p className="text-xs uppercase text-gray-500">Role</p>
+          <p className="text-xs text-gray-500">Role</p>
 
           <p className="font-semibold text-burgundy">
             {user.role} · {user.department || "—"}
@@ -27,7 +27,7 @@ export default async function MySpaceSummary({ user }) {
         </div>
 
         <div className="glass-card p-4">
-          <p className="text-xs uppercase text-gray-500">Latest net pay</p>
+          <p className="text-xs text-gray-500">Latest net pay</p>
 
           <p className="font-semibold text-burgundy">
             {latestPayroll

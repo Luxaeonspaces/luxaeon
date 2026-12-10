@@ -20,11 +20,15 @@ export default async function ProjectDetailPage({
 }) {
   const { user, perms } = await requireUser();
   const canEdit = perms.isFounder || perms.isHod || perms.isFinance;
+  // Fees, payments and balances are Finance and Founder only
+  const canSeeFees = perms.canSeeFees;
 
-  const project = await getProjectDetailForPage(params.code);
-  if (!project) notFound();
+  const fullProject = await getProjectDetailForPage(params.code);
+  if (!fullProject) notFound();
+  // Blank the money before the record reaches any component, so it never travels to the browser
+  const project = canSeeFees ? fullProject : { ...fullProject, designFee: 0, amountPaid: 0 };
 
-  const paymentTxns = await getProjectIncomeTxns(project.projectCode);
+  const paymentTxns = canSeeFees ? await getProjectIncomeTxns(project.projectCode) : [];
   const paidFromHistory = paymentTxns.reduce((a, t) => a + t.amount, 0);
 
   const balance = Math.max(0, (project.designFee || 0) - (project.amountPaid || 0));
@@ -43,15 +47,17 @@ export default async function ProjectDetailPage({
         completeProjectAction={completeProject.bind(null, project.projectCode)}
       />
 
-      <ProjectSummaryCards project={project} balance={balance} progress={progress} />
+      <ProjectSummaryCards project={project} balance={balance} progress={progress} canSeeFees={canSeeFees} />
 
       <ProjectDetailsForm
         project={project}
         canEditActive={canEditActive}
+        canSeeFees={canSeeFees}
         isLocked={isLocked}
         updateProjectDetailsAction={updateProjectDetails.bind(null, project.projectCode)}
       />
 
+      {canSeeFees && (
       <ProjectPayments
         project={project}
         paymentTxns={paymentTxns as any}
@@ -62,12 +68,13 @@ export default async function ProjectDetailPage({
         recordProjectPaymentAction={recordProjectPayment.bind(null, project.projectCode)}
         formKey={searchParams?.ok || "pay-form"}
       />
+      )}
 
       <ProjectFilePanel project={project as any} />
 
       <div>
         <h2 className="mb-3 font-display text-lg font-semibold text-brown">Documents & PDFs</h2>
-        <ProjectTools projectCode={project.projectCode} />
+        <ProjectTools projectCode={project.projectCode} canSeeFees={canSeeFees} />
       </div>
 
       <ProjectNotes project={project as any} addNoteAction={addNote.bind(null, project.id)} formKey={searchParams?.ok || "note"} />

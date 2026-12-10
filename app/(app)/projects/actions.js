@@ -46,8 +46,9 @@ export async function createProject(formData) {
   }
 
   const clientAccessCode = accessCode();
-  const parsedFee = parseAmount(formData.get("designFee"));
-  const parsedPaid = parseAmount(formData.get("amountPaid"));
+  // Fees are Finance and Founder only: anyone else creates the project at zero and Finance sets the fee
+  const parsedFee = perms.canSeeFees ? parseAmount(formData.get("designFee")) : { ok: true, value: 0 };
+  const parsedPaid = perms.canSeeFees ? parseAmount(formData.get("amountPaid")) : { ok: true, value: 0 };
   if (!parsedFee.ok || !parsedPaid.ok) {
     const error = !parsedFee.ok ? `Design fee: ${parsedFee.error}` : `Amount paid: ${parsedPaid.error}`;
     redirect("/projects?error=" + encodeURIComponent(error));

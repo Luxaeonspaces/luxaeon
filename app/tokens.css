@@ -1,0 +1,74 @@
+/* Luxaeon Business OS tokens. Channels (--c-*) feed Tailwind's opacity modifiers; --color-* are the named roles. */
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.35rem; --text-2xl: 1.62rem; --text-3xl: 1.944rem;
+  --text-display-s: 1.35rem; --text-display: 1.62rem; --text-section: 1.125rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-micro: 120ms; --dur-short: 200ms; --dur-long: 320ms;
+  --container: 1320px; --gutter: 40px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* Paper and ink, warm and tinted toward the burgundy (hue 25 to 70) */
+  --c-paper: 97.3% 0.006 70;
+  --c-paper-2: 95.1% 0.008 62;
+  --c-paper-3: 92.4% 0.010 55;
+  --c-surface: 99.1% 0.004 75;
+  --c-ink: 21% 0.025 25;
+  --c-ink-2: 35% 0.028 25;
+  --c-muted: 49% 0.022 35;
+  --c-rule: 89.5% 0.011 55;
+  --c-rule-2: 82% 0.014 50;
+  /* Editorial lines, as on luxaeonspaces.com: strong for section dividers, mid for boxes */
+  --c-rule-strong: 27% 0.03 25;
+  --c-rule-mid: 62% 0.02 35;
+
+  /* Brand: burgundy carries the action and the selection, gold is a fine line, never a fill */
+  --c-accent: 29.5% 0.095 25;
+  --c-accent-hover: 35% 0.11 25;
+  --c-accent-deep: 22% 0.07 25;
+  --c-accent-wash: 93.8% 0.018 25;
+  --c-gold: 73.6% 0.085 80;
+  --c-gold-soft: 89% 0.045 85;
+  --c-gold-ink: 50% 0.075 75;
+
+  /* Warm neutral ramp that replaces Tailwind's cool greys */
+  --c-gray-50: 98.2% 0.004 70;
+  --c-gray-100: 96% 0.006 65;
+  --c-gray-200: 91.5% 0.009 60;
+  --c-gray-300: 85% 0.011 55;
+  --c-gray-400: 70% 0.014 50;
+  --c-gray-500: 54% 0.017 45;
+  --c-gray-600: 45% 0.019 40;
+  --c-gray-700: 36% 0.021 35;
+  --c-gray-800: 27% 0.022 30;
+  --c-gray-900: 20% 0.022 25;
+
+  --color-paper: oklch(var(--c-paper)); --color-paper-2: oklch(var(--c-paper-2)); --color-paper-3: oklch(var(--c-paper-3));
+  --color-surface: oklch(var(--c-surface));
+  --color-ink: oklch(var(--c-ink)); --color-ink-2: oklch(var(--c-ink-2)); --color-muted: oklch(var(--c-muted));
+  --color-rule: oklch(var(--c-rule)); --color-rule-2: oklch(var(--c-rule-2)); --color-rule-strong: oklch(var(--c-rule-strong)); --color-rule-mid: oklch(var(--c-rule-mid));
+  --color-accent: oklch(var(--c-accent)); --color-accent-hover: oklch(var(--c-accent-hover)); --color-accent-wash: oklch(var(--c-accent-wash));
+  --color-accent-ink: oklch(var(--c-surface));
+  --color-gold: oklch(var(--c-gold)); --color-gold-ink: oklch(var(--c-gold-ink));
+  --color-focus: oklch(42% 0.15 25);
+  --color-error: oklch(50% 0.17 27); --color-error-wash: oklch(95% 0.025 27);
+  --color-success: oklch(48% 0.1 150); --color-success-wash: oklch(95.5% 0.025 150);
+  --color-warn: oklch(52% 0.1 70); --color-warn-wash: oklch(95.5% 0.03 80);
+  --color-field-edge: oklch(64% 0.018 45);
+  --color-warn-ink: oklch(42% 0.09 65); --color-success-ink: oklch(40% 0.09 150);
+  --color-scrim: oklch(21% 0.025 25 / 0.32);
+
+  --font-display: var(--font-clash-display), var(--font-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-clash-grotesk), var(--font-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-body);
+  --display-weight: 600;
+
+  --radius-control: 2px; --radius-card: 2px; --radius-pill: 999px; --rule-hair: 1px;
+  --shadow-card: 0 1px 2px oklch(21% 0.025 25 / 0.05);
+  --shadow-pop: 0 12px 32px oklch(21% 0.025 25 / 0.12);
+  --tracking-display: -0.01em; --word-display: 0.06em;
+  --sidebar-width: 252px;
+  --topbar-height: 56px;
+}
+@media (max-width: 60rem) { :root { --gutter: 20px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --gap-columns: 16px; } }

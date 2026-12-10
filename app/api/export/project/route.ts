@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getSessionUserWithPerms } from "@/lib/sessionUser";
 import { prisma } from "@/lib/prisma";
 import { csvResponse } from "@/lib/excel";
 
 export async function GET(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await getSessionUserWithPerms();
+  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // Fee rows are Finance and Founder only
+  const showFees = auth.perms.canSeeFees;
 
   const projectCode = new URL(req.url).searchParams.get("projectCode");
   if (!projectCode) return NextResponse.json({ error: "projectCode required" }, { status: 400 });
@@ -34,9 +35,13 @@ export async function GET(req: NextRequest) {
     ["Location", project.location || ""],
     ["Stage", project.stage],
     ["Status", project.status],
-    ["Design Fee (₦)", project.designFee],
-    ["Amount Paid (₦)", project.amountPaid],
-    ["Balance (₦)", Math.max(0, project.designFee - project.amountPaid)],
+    ...(showFees
+      ? [
+          ["Design Fee (₦)", project.designFee],
+          ["Amount Paid (₦)", project.amountPaid],
+          ["Balance (₦)", Math.max(0, project.designFee - project.amountPaid)],
+        ]
+      : []),
     ["Sales Person", project.salesPersonName || ""],
     ["Created By", project.createdBy || ""],
     ["Target Handover", project.targetHandover || ""],

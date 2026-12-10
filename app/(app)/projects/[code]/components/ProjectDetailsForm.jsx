@@ -5,13 +5,13 @@ import AmountInput from "@/app/components/AmountInput";
 function Detail({ label, value }) {
   return (
     <div>
-      <div className="text-xs uppercase text-gray-500">{label}</div>
+      <div className="text-xs text-gray-500">{label}</div>
       <div className="font-medium text-gray-800">{value}</div>
     </div>
   );
 }
 
-export default function ProjectDetailsForm({ project, canEditActive, isLocked, updateProjectDetailsAction }) {
+export default function ProjectDetailsForm({ project, canEditActive, canSeeFees, isLocked, updateProjectDetailsAction }) {
   return (
     <>
       <div className="glass-card grid gap-3 p-5 text-sm md:grid-cols-2">
@@ -37,6 +37,8 @@ export default function ProjectDetailsForm({ project, canEditActive, isLocked, u
               <option key={s}>{s}</option>
             ))}
           </select>
+          {canSeeFees && (
+          <>
           <div>
             <span className="text-xs text-gray-500">Design fee</span>
             <AmountInput name="designFee" defaultValue={project.designFee} />
@@ -45,6 +47,8 @@ export default function ProjectDetailsForm({ project, canEditActive, isLocked, u
             <span className="text-xs text-gray-500">Amount paid</span>
             <AmountInput name="amountPaid" defaultValue={project.amountPaid} />
           </div>
+          </>
+          )}
           <input name="location" className="input" defaultValue={project.location || ""} placeholder="Location" />
           <input name="targetHandover" className="input" defaultValue={project.targetHandover || ""} placeholder="Target handover" />
           <textarea name="notes" className="input md:col-span-2" rows={2} defaultValue={project.notes || ""} placeholder="Notes" />

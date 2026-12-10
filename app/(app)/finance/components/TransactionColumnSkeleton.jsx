@@ -14,7 +14,7 @@ export default function TransactionColumnSkeleton() {
 
       <div className="table-scroll">
         <table className="w-full text-left text-sm">
-          <thead className="bg-cream/50 text-xs uppercase text-gray-500">
+          <thead className="bg-cream/50 text-xs text-gray-500">
             <tr>
               <th className="px-4 py-2">Txn ID</th>
               <th className="px-4 py-2">Date</th>

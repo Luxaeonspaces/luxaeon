@@ -12,3 +12,6 @@ tsconfig.tsbuildinfo
 # Private notes and internal docs: only the README is published
 *.md
 !README.md
+
+# Private design notes and their screenshots
+design-notes/

@@ -1,12 +1,15 @@
 import Sidebar from "@/app/components/Sidebar";
 import BackButton from "@/app/components/BackButton";
+import QuickLinks from "@/app/components/QuickLinks";
+import { quickLinksFor } from "@/lib/navigation";
 import { requireUser } from "@/lib/session";
+
 
 export default async function AppLayout({ children }) {
   const { user, perms } = await requireUser();
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex h-dvh overflow-hidden bg-paper">
       <Sidebar
         fullName={user.fullName}
         role={user.role}
@@ -19,6 +22,7 @@ export default async function AppLayout({ children }) {
           canProcessProcurement: perms.canProcessProcurement,
           canManageSalesTargets: perms.canManageSalesTargets,
           canManageAppraisals: perms.canManageAppraisals,
+          canHodApproveAppraisal: perms.canHodApproveAppraisal,
           canManageOnboarding: perms.canManageOnboarding,
           canSeeAllActivity: perms.canSeeAllActivity,
           canSeeReports: perms.canSeeReports,
@@ -26,12 +30,13 @@ export default async function AppLayout({ children }) {
         }}
       />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-gray-200 bg-white/70 py-2 pl-16 pr-4 backdrop-blur-xl md:px-4">
+        <header className="sticky top-0 z-[200] flex h-14 shrink-0 items-center gap-3 border-b border-rule-strong bg-paper/90 pl-16 pr-4 backdrop-blur-md sm:pr-6 lg:px-8">
           <BackButton />
-          <span className="text-xs text-gray-500 hidden md:inline-block">Luxaeon Spaces · Business OS</span>
+          <QuickLinks links={quickLinksFor(perms)} action={{ href: "/outflow", label: "Raise outflow" }} />
         </header>
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 page-enter sm:p-6">{children}</main>
-        {/* <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 page-enter sm:p-6">{children}</main> */}
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[var(--container)] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">{children}</div>
+        </main>
       </div>
     </div>
   );

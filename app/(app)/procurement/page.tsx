@@ -34,8 +34,8 @@ export default async function ProcurementPage({
   return (
     <div className="space-y-6">
       <div className="main-header">
-        <h1 className="relative z-10 font-display text-2xl font-semibold">Procurement</h1>
-        <p className="relative z-10 text-sm text-white/85">
+        <h1 className="font-display text-2xl font-semibold">Procurement</h1>
+        <p className="text-sm text-muted">
           Design may request · Procurement HOD → Founder → Head of Finance (same matrix as outflow)
         </p>
       </div>

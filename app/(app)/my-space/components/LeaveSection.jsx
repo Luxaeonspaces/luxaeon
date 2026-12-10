@@ -66,7 +66,7 @@ export default async function LeaveSection({
 
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase text-gray-500">
+          <thead className="text-xs text-gray-500">
             <tr>
               <th className="py-1">Dates</th>
               <th className="py-1">Days</th>

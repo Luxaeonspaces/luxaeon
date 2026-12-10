@@ -21,7 +21,7 @@ export default function TempPasswordNotice() {
   return (
     <div className="glass-card space-y-3 border border-gold/50 p-5">
       <h2 className="font-display font-semibold text-brown">Password for @{data.username}</h2>
-      <p className="select-all rounded-xl bg-cream px-4 py-3 font-mono text-lg tracking-wider text-brown">
+      <p className="select-all rounded-xl bg-cream px-4 py-3 font-mono text-lgr text-brown">
         {data.password}
       </p>
       <p className="text-xs text-gray-500">

@@ -1,123 +1,145 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { NAV_GROUPS as groups } from "@/lib/navigation";
+import { CloseIcon, MenuIcon, SignOutIcon, SpinnerIcon } from "./Icons";
 
-const links = [
-  { href: "/dashboard", label: "Dashboard", show: () => true },
-  { href: "/leads", label: "Leads & Sales", show: () => true },
-  { href: "/projects", label: "Projects", show: () => true },
-  { href: "/finance", label: "Finance & Cashflow", show: (p) => p.canSeeFinance },
-  { href: "/outflow", label: "Outflow Approvals", show: () => true },
-  { href: "/procurement", label: "Procurement", show: () => true },
-  { href: "/sales-targets", label: "Sales Targets", show: (p) => p.canManageSalesTargets },
-  { href: "/appraisals", label: "Appraisals", show: () => true },
-  { href: "/onboarding", label: "Employee Onboarding", show: (p) => p.canManageOnboarding },
-  { href: "/activity", label: "Team Activity", show: (p) => p.canSeeAllActivity },
-  { href: "/vendors", label: "Vendors", show: () => true },
-  { href: "/archive", label: "Project Archives", show: () => true },
-  { href: "/documents", label: "Documents & Templates", show: () => true },
-  { href: "/client-portal", label: "Client Portal", show: () => true },
-  { href: "/my-space", label: "My Employee Space", show: () => true },
-  { href: "/leave", label: "Leave Requests", show: () => true },
-  // { href: "/profile", label: "My Profile & Payslip", show: () => true },
-  { href: "/payroll", label: "Payroll", show: (p) => p.canManagePayroll },
-  { href: "/hr", label: "HR & Profiles", show: (p) => p.canManageHr },
-  {href: "/audit", label: "Audit Logs", show: (p) => p.canSeeAudit },
-  { href: "/users", label: "User Management", show: (p) => p.canManageUsers },
-  { href: "/permissions", label: "Role Permissions", show: (p) => p.canManageUsers },
-  { href: "/reports", label: "Reports", show: (p) => p.canSeeReports },
-  { href: "/settings", label: "Settings", show: () => true },
-];
+function isActive(path, href) {
+  return path === href || path.startsWith(href + "/");
+}
 
 export default function Sidebar({ fullName, role, department, perms }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const closeRef = useRef(null);
+  const openRef = useRef(null);
 
   useEffect(() => {
     setOpen(false);
   }, [path]);
 
+  useEffect(() => {
+    if (!open) return;
+    closeRef.current?.focus();
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        openRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const visible = groups
+    .map((g) => ({ ...g, links: g.links.filter((l) => l.show(perms)) }))
+    .filter((g) => g.links.length > 0);
+
   return (
     <>
       <button
+        ref={openRef}
         type="button"
         aria-label="Open navigation"
         aria-expanded={open}
+        aria-controls="app-sidebar"
         onClick={() => setOpen(true)}
-        className="fixed left-4 top-3 z-50 rounded-xl border border-gray-300 bg-white/90 px-3 py-2 text-lg leading-none text-brown shadow-sm md:hidden"
+        className="btn-quiet fixed left-3 top-2 z-[300] h-10 w-10 !p-0 lg:hidden"
       >
-        <span aria-hidden="true">☰</span>
+        <MenuIcon size={20} />
       </button>
-      {open && (
-        <button
-          type="button"
-          aria-label="Close navigation"
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-30 bg-black/25 md:hidden"
-        />
-      )}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[min(18rem,88vw)] flex-col overflow-hidden border-r border-gray-200 bg-white/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-xl transition-transform duration-200 md:sticky md:top-0 md:h-screen md:z-auto md:w-64 md:shrink-0 md:translate-x-0 md:bg-white/65 md:shadow-none ${open ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="mb-6 flex items-start justify-between px-2">
-          <div>
-            <img src="/logo.png" alt="Luxaeon" className="mb-2 h-12 w-12 object-contain" />
-            <h1 className="font-display text-lg font-semibold text-brown">Luxaeon Spaces</h1>
-            <p className="text-xs text-gray-500">Business OS</p>
-          </div>
+
+      <div
+        aria-hidden="true"
+        onClick={() => setOpen(false)}
+        className={`fixed inset-0 z-[390] bg-[var(--color-scrim)] transition-opacity duration-200 ease-out lg:hidden ${
+          open ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      />
+
+      <aside
+        id="app-sidebar"
+        aria-label="Main"
+        className={`fixed inset-y-0 left-0 z-[400] flex h-dvh w-[min(var(--sidebar-width),86vw)] flex-col border-r border-rule-strong bg-paper-2 transition-[transform,visibility] duration-200 ease-out lg:sticky lg:top-0 lg:z-auto lg:w-[var(--sidebar-width)] lg:shrink-0 lg:translate-x-0 lg:transition-none ${
+          open ? "translate-x-0 shadow-pop" : "-translate-x-full max-lg:invisible"
+        }`}
+      >
+        <div className="flex items-center gap-3 border-b border-rule-strong px-5 py-5">
+          <Link href="/dashboard" aria-label="Luxaeon Spaces, dashboard" className="flex min-w-0 flex-1 items-center gap-3 rounded-control">
+            <span className="relative block h-9 w-9 shrink-0 overflow-hidden" aria-hidden="true">
+              {/* The file is the full lockup on white; show only the arch and chair, and let the white drop out */}
+              <Image src="/logo.png" alt="" width={128} height={128} className="absolute left-[-46px] top-[-35px] h-32 w-32 max-w-none mix-blend-multiply" priority />
+            </span>
+            <span className="min-w-0">
+              {/* Wordmark set like the website's: capitals belong to the wordmark */}
+              <span className="block truncate font-display text-[0.98rem] font-bold leading-none tracking-[-0.005em] text-ink [word-spacing:0.08em]">LUXAEON SPACES</span>
+              <span className="mt-1 block text-xs leading-tight text-muted">Business OS</span>
+            </span>
+          </Link>
           <button
+            ref={closeRef}
             type="button"
             aria-label="Close navigation"
             onClick={() => setOpen(false)}
-            className="rounded-lg px-2 py-1 text-xl leading-none text-brown md:hidden"
+            className="btn-quiet h-9 w-9 !p-0 lg:hidden"
           >
-            <span aria-hidden="true">×</span>
+            <CloseIcon />
           </button>
         </div>
-        <div className="mb-4 rounded-xl bg-brown/5 px-3 py-2 text-xs">
-          <p className="font-semibold text-brown">{fullName}</p>
-          <p className="text-gray-600">
-            {role}
-            {department ? ` · ${department}` : ""}
-          </p>
-        </div>
-        <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain pr-1">
-          {links
-            .filter((l) => l.show(perms))
-            .map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={`nav-link ${path === l.href || path.startsWith(l.href + "/") ? "nav-link-active" : ""}`}
-              >
-                {l.label}
-              </Link>
-            ))}
+
+        <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4">
+          {visible.map((g, gi) => (
+            <div key={g.label || "home"} className={gi > 0 ? "mt-5" : ""}>
+              {g.label && <p className="mb-1 px-5 text-xs font-medium text-muted">{g.label}</p>}
+              <ul className="space-y-px">
+                {g.links.map((l) => {
+                  const active = isActive(path, l.href);
+                  return (
+                    <li key={l.href}>
+                      <Link
+                        href={l.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`relative flex min-h-9 items-center px-5 text-[0.92rem] transition-colors duration-100 ${
+                          active
+                            ? "bg-burgundy-wash font-medium text-burgundy"
+                            : "text-ink-2 hover:bg-paper-3 hover:text-ink"
+                        }`}
+                      >
+                        {active && (
+                          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-burgundy" />
+                        )}
+                        {l.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
-        <div className="mt-3 shrink-0 border-t border-gray-200 pt-3">
+
+        <div className="border-t border-rule-strong px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <p className="truncate text-sm font-semibold text-ink">{fullName}</p>
+          <p className="truncate text-xs text-muted">{role}</p>
+          {department && <p className="truncate text-xs text-muted">{department}</p>}
           <button
             type="button"
             onClick={async () => {
               setLoggingOut(true);
+              try { sessionStorage.removeItem("lx_nav_trail"); } catch {}
               await signOut({ redirect: false });
               window.location.href = "/login";
             }}
             disabled={loggingOut}
-            className="min-h-11 w-full rounded-xl border border-gray-300 bg-white/90 px-3 py-2 text-sm font-semibold text-brown transition hover:bg-whitesmoke disabled:cursor-not-allowed disabled:opacity-70"
+            className="btn-secondary mt-3 w-full"
           >
-            {loggingOut ? (
-              <span className="inline-flex items-center justify-center gap-2">
-                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                </svg>
-                Signing out...
-              </span>
-            ) : (
-              "Sign out"
-            )}
+            {loggingOut ? <SpinnerIcon /> : <SignOutIcon size={16} />}
+            {loggingOut ? "Signing out…" : "Sign out"}
           </button>
         </div>
       </aside>

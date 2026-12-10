@@ -26,8 +26,8 @@ export default async function HrPage({ searchParams }: { searchParams?: { ok?: s
   return (
     <div className="space-y-6">
       <div className="main-header">
-        <h1 className="relative z-10 font-display text-2xl font-semibold">HR & Payroll</h1>
-        <p className="relative z-10 text-sm text-white/80">Employee profiles · documents · payroll</p>
+        <h1 className="font-display text-2xl font-semibold">HR & Payroll</h1>
+        <p className="text-sm text-muted">Employee profiles · documents · payroll</p>
       </div>
 
       <div className="flex flex-wrap gap-2">

@@ -31,8 +31,8 @@ export default async function PayrollPage({
   return (
     <div className="space-y-6">
       <div className="main-header">
-        <h1 className="relative z-10 font-display text-2xl font-semibold">Payroll</h1>
-        <p className="relative z-10 text-sm text-white/80">
+        <h1 className="font-display text-2xl font-semibold">Payroll</h1>
+        <p className="text-sm text-muted">
           HR generates → <strong>Founder approves</strong> → <strong>Head of Finance only</strong> disburses (one transaction)
         </p>
       </div>

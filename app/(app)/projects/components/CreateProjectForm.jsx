@@ -4,7 +4,7 @@ import AmountInput from "@/app/components/AmountInput";
 import { getAllUsers } from "@/lib/cachedQueries";
 import { createProject } from "../actions";
 
-export default async function CreateProjectForm({ userFullName, formKey }) {
+export default async function CreateProjectForm({ userFullName, formKey, canSeeFees = false }) {
   const allUsers = await getAllUsers();
   const salesPeople = allUsers
     .filter((u) => u.active && ["Sales & Marketing", "Sales", "Marketing"].includes(u.department || ""))
@@ -21,12 +21,16 @@ export default async function CreateProjectForm({ userFullName, formKey }) {
           <option key={s}>{s}</option>
         ))}
       </select>
-      <div>
-        <AmountInput name="designFee" placeholder="Design fee (₦)" />
-      </div>
-      <div>
-        <AmountInput name="amountPaid" placeholder="Amount paid (₦)" />
-      </div>
+      {canSeeFees && (
+        <>
+          <div>
+            <AmountInput name="designFee" placeholder="Design fee (₦)" />
+          </div>
+          <div>
+            <AmountInput name="amountPaid" placeholder="Amount paid (₦)" />
+          </div>
+        </>
+      )}
       <select name="salesPersonId" className="input">
         <option value="">Sales person who brought client</option>
         {salesPeople.map((s) => (

@@ -23,7 +23,7 @@ export default function BatchCard({ b, perms }) {
         </a>
       </div>
       <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase text-gray-500">
+        <thead className="text-xs text-gray-500">
           <tr>
             <th className="py-1">Employee</th>
             <th className="py-1">Basic</th>

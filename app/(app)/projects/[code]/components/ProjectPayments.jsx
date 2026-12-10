@@ -23,15 +23,15 @@ export default function ProjectPayments({
 
       <div className="grid gap-3 border-b border-brown/20 p-4 sm:grid-cols-3 text-center text-sm">
         <div>
-          <div className="text-xs uppercase text-gray-500">Design fee</div>
+          <div className="text-xs text-gray-500">Design fee</div>
           <div className="font-semibold">₦{(project.designFee || 0).toLocaleString()}</div>
         </div>
         <div>
-          <div className="text-xs uppercase text-gray-500">Total paid</div>
+          <div className="text-xs text-gray-500">Total paid</div>
           <div className="font-semibold">₦{(project.amountPaid || 0).toLocaleString()}</div>
         </div>
         <div>
-          <div className="text-xs uppercase text-gray-500">From payment log</div>
+          <div className="text-xs text-gray-500">From payment log</div>
           <div className="font-semibold">₦{paidFromHistory.toLocaleString()}</div>
         </div>
       </div>

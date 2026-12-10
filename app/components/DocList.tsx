@@ -26,7 +26,7 @@ export default function DocList({ docs, title = "Supporting documents" }: { docs
         {docs.map((d) => (
           <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gold/20 bg-white/60 px-2 py-1.5">
             <span className="min-w-0 break-words">
-              <span className="mr-2 rounded bg-gold/15 px-1.5 py-0.5 text-[10px] uppercase text-burgundy">
+              <span className="mr-2 rounded bg-gold/15 px-1.5 py-0.5 text-[10px] text-burgundy">
                 {kind(d.name || d.filename)}
               </span>
               {d.name}
@@ -48,7 +48,7 @@ export default function DocList({ docs, title = "Supporting documents" }: { docs
       {preview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setPreview(null)}>
           <div
-            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-gold/40 bg-[#faf8f3] shadow-2xl"
+            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-card bg-paper shadow-pop"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-gold/30 bg-white/80 px-4 py-3">
@@ -87,7 +87,7 @@ export default function DocList({ docs, title = "Supporting documents" }: { docs
                     <li>Download, then open in Word / Excel / WPS</li>
                   </ul>
                   <iframe src={preview.href} className="mt-4 h-48 w-full rounded-lg border bg-cream/50" title="attempt" />
-                  <p className="text-xs text-gray-500">If the frame is blank, use Open in new tab or Download — file is stored correctly.</p>
+                  <p className="text-xs text-gray-500">If the frame is blank, use Open in new tab or Download. The file is stored correctly.</p>
                 </div>
               )}
               {k === "text" && <iframe src={preview.href} className="h-[75vh] w-full rounded-lg border bg-white" title={preview.name} />}

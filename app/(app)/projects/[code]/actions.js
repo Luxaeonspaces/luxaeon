@@ -49,8 +49,9 @@ export async function updateProjectDetails(projectCode, formData) {
     );
   }
 
-  const parsedFee = parseAmount(formData.get("designFee"), existing.designFee);
-  const parsedPaid = parseAmount(formData.get("amountPaid"), existing.amountPaid);
+  // Fees are Finance and Founder only: anyone else keeps the stored values, whatever the form sends
+  const parsedFee = perms.canSeeFees ? parseAmount(formData.get("designFee"), existing.designFee) : { ok: true, value: existing.designFee };
+  const parsedPaid = perms.canSeeFees ? parseAmount(formData.get("amountPaid"), existing.amountPaid) : { ok: true, value: existing.amountPaid };
   if (!parsedFee.ok || !parsedPaid.ok) {
     const error = !parsedFee.ok ? `Design fee: ${parsedFee.error}` : `Amount paid: ${parsedPaid.error}`;
     redirect(`/projects/${projectCode}?error=` + encodeURIComponent(error));
@@ -121,11 +122,10 @@ export async function updateProjectDetails(projectCode, formData) {
 /** Record a payment against the project — receipt attachment required */
 export async function recordProjectPayment(projectCode, formData) {
   const { user, perms } = await requireUser();
-  const canPay = perms.isFounder || perms.isHod || perms.isFinance;
-  if (!canPay) {
+  if (!perms.canSeeFees) {
     redirect(
       `/projects/${projectCode}?error=` +
-        encodeURIComponent("Only Finance, HOD, or Founder can record payments")
+        encodeURIComponent("Only Finance or the Founder can record payments")
     );
   }
 
@@ -223,8 +223,8 @@ export async function recordProjectPayment(projectCode, formData) {
 /** Correct a payment record (amount/description) — adjusts project paid total */
 export async function editProjectPayment(projectCode, formData) {
   const { user, perms } = await requireUser();
-  if (!perms.isFounder && !perms.isFinance && !perms.isHod) {
-    redirect(`/projects/${projectCode}?error=` + encodeURIComponent("Not allowed to edit payments"));
+  if (!perms.canSeeFees) {
+    redirect(`/projects/${projectCode}?error=` + encodeURIComponent("Only Finance or the Founder can edit payments"));
   }
   const projLock = await prisma.project.findUnique({ where: { projectCode } });
   if (projLock && (projLock.status === "Completed" || projLock.stage === "Completed")) {

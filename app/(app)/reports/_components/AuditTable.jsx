@@ -4,7 +4,7 @@ export default function AuditTable({ title, columns, rows, emptyMessage }) {
       <div className="border-b border-gray-200 px-4 py-3 font-semibold text-brown">{title}</div>
       <div className="table-scroll">
         <table className="w-full text-left text-sm">
-          <thead className="bg-whitesmoke text-xs uppercase text-gray-500">
+          <thead className="bg-whitesmoke text-xs text-gray-500">
             <tr>
               {columns.map((c) => (
                 <th key={c.header} className="px-4 py-2">

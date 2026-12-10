@@ -32,7 +32,7 @@ export default async function TargetsList({ userId, perms }) {
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-xl border border-gray-300 bg-white/60 p-4">
-                <p className="text-xs uppercase text-gray-500">Finance / revenue</p>
+                <p className="text-xs text-gray-500">Finance / revenue</p>
                 <p className="text-lg font-bold text-brown">
                   ₦{t.achievedAmount.toLocaleString()} / ₦{t.targetAmount.toLocaleString()}
                 </p>
@@ -42,7 +42,7 @@ export default async function TargetsList({ userId, perms }) {
                 <p className="mt-1 text-xs text-gray-500">{finPct}% of revenue target</p>
               </div>
               <div className="rounded-xl border border-gray-300 bg-white/60 p-4">
-                <p className="text-xs uppercase text-gray-500">Leads</p>
+                <p className="text-xs text-gray-500">Leads</p>
                 <p className="text-lg font-bold text-brown">
                   {t.leadsAchieved} / {t.leadsTarget}
                 </p>

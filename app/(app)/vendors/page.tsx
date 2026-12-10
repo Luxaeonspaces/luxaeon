@@ -23,7 +23,7 @@ export default async function VendorsPage({ searchParams }: { searchParams?: { o
   return (
     <div className="space-y-6">
       <div className="main-header">
-        <h1 className="relative z-10 font-display text-2xl font-semibold">Vendors</h1>
+        <h1 className="font-display text-2xl font-semibold">Vendors</h1>
       </div>
       <form key={searchParams?.ok || "vendor"} action={addVendor} className="glass-card grid gap-3 p-5 md:grid-cols-3">
         <input name="name" className="input" placeholder="Name *" required />

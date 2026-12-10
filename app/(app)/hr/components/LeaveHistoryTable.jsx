@@ -9,7 +9,7 @@ export default async function LeaveHistoryTable() {
         Leave history (all staff — Head of HR / HR)
       </div>
       <table className="w-full text-left text-sm">
-        <thead className="bg-whitesmoke text-xs uppercase text-gray-500">
+        <thead className="bg-whitesmoke text-xs text-gray-500">
           <tr>
             <th className="px-4 py-2">Employee</th>
             <th className="px-4 py-2">Dept</th>
