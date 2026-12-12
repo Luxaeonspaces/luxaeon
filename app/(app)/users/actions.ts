@@ -206,10 +206,6 @@ export async function resetPassword(formData: FormData) {
   if (!target) {
     redirect("/users?error=" + encodeURIComponent(`User "${username}" not found`));
   }
-  if (target.role === "Founder" && !perms.isFounder) {
-    redirect("/users?error=" + encodeURIComponent("Only Founder can reset the Founder password"));
-  }
-
   if (isRetiredPassword(custom)) {
     redirect("/users?error=" + encodeURIComponent(RETIRED_PASSWORD_MESSAGE));
   }
